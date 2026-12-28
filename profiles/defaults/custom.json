@@ -1,0 +1,33 @@
+{
+  "id": "custom",
+  "label": "Custom search",
+  "description": "Edit keywords in Settings, then scan. Starts empty-ish on purpose.",
+  "keywords": [
+    "examplekeyword"
+  ],
+  "sdk_prefixes": {},
+  "known_hooks": [],
+  "sinks": [
+    {
+      "name_in": [
+        "show",
+        "load",
+        "init",
+        "initialize",
+        "start",
+        "track",
+        "capture",
+        "log"
+      ]
+    }
+  ],
+  "excludes": [],
+  "locations": {
+    "dex": true,
+    "manifest": true,
+    "resources": true,
+    "assets": true,
+    "native": true
+  },
+  "action_hint": "custom"
+}

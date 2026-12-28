@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+core/target/
+core/core
+cache/*
+!cache/.gitkeep
+output/*
+!output/.gitkeep
+*.zip

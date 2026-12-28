@@ -1,0 +1,278 @@
+{
+  "id": "telemetry",
+  "label": "Remove telemetry",
+  "description": "Analytics, crash reporting, attribution and first-party usage reporting hooks.",
+  "keywords": [
+    "telemetry",
+    "analytics",
+    "tracking",
+    "logevent",
+    "captureevent",
+    "crashlytics",
+    "sentry",
+    "amplitude",
+    "mixpanel",
+    "segment",
+    "adjust",
+    "appsflyer",
+    "branch",
+    "bugsnag",
+    "datadog",
+    "firebase analytics",
+    "google analytics",
+    "onesignal",
+    "posthog",
+    "flurry",
+    "appmetrica",
+    "kochava",
+    "singular",
+    "tenjin",
+    "uxcam",
+    "smartlook",
+    "fullstory",
+    "logrocket",
+    "clarity",
+    "instabug",
+    "embrace",
+    "rollbar",
+    "appcenter",
+    "tealium",
+    "mparticle",
+    "rudderstack",
+    "heap",
+    "contentsquare",
+    "glassbox",
+    "advertising id",
+    "ad_id",
+    "install referrer",
+    "session replay",
+    "usage reporting",
+    "event tracking",
+    "crash report"
+  ],
+  "sdk_prefixes": {
+    "Adjust": "Lcom/adjust/sdk/",
+    "Amplitude": "Lcom/amplitude/",
+    "AppMetrica": "Lio/appmetrica/",
+    "AppsFlyer": "Lcom/appsflyer/",
+    "Branch": "Lio/branch/",
+    "Bugsnag": "Lcom/bugsnag/",
+    "Countly": "Lly/count/android/",
+    "Datadog": "Lcom/datadog/",
+    "Facebook Analytics": "Lcom/facebook/appevents/",
+    "Firebase Analytics": "Lcom/google/firebase/analytics/",
+    "Firebase Crashlytics": "Lcom/google/firebase/crashlytics/",
+    "Flurry": "Lcom/flurry/",
+    "FullStory": "Lcom/fullstory/",
+    "Google Analytics": "Lcom/google/android/gms/analytics/",
+    "Intercom": "Lio/intercom/",
+    "Kochava": "Lcom/kochava/",
+    "LogRocket": "Lcom/logrocket/",
+    "Microsoft Clarity": "Lcom/microsoft/clarity/",
+    "Mixpanel": "Lcom/mixpanel/",
+    "New Relic": "Lcom/newrelic/",
+    "OneSignal": "Lcom/onesignal/",
+    "PostHog": "Lcom/posthog/",
+    "Segment": "Lcom/segment/analytics/",
+    "Sentry": "Lio/sentry/",
+    "Singular": "Lcom/singular/",
+    "Smartlook": "Lcom/smartlook/",
+    "Tenjin": "Lcom/tenjin/",
+    "UXCam": "Lcom/uxcam/",
+    "Firebase Performance": "Lcom/google/firebase/perf/",
+    "Instabug": "Lcom/instabug/",
+    "Embrace": "Lio/embrace/",
+    "Rollbar": "Lcom/rollbar/",
+    "Honeybadger": "Lio/honeybadger/",
+    "AppCenter": "Lcom/microsoft/appcenter/",
+    "Tealium": "Lcom/tealium/",
+    "mParticle": "Lcom/mparticle/",
+    "RudderStack": "Lcom/rudderstack/",
+    "Heap": "Lcom/heapanalytics/",
+    "Contentsquare": "Lcom/contentsquare/",
+    "Glassbox": "Lcom/glassbox/"
+  },
+  "known_hooks": [
+    {
+      "sdk": "Adjust",
+      "class": "Lcom/adjust/sdk/Adjust;",
+      "name": "initSdk",
+      "return": "V",
+      "params": [
+        "Lcom/adjust/sdk/AdjustConfig;"
+      ],
+      "action": "return-void"
+    },
+    {
+      "sdk": "AppsFlyer",
+      "class": "Lcom/appsflyer/AppsFlyerLib;",
+      "name": "start",
+      "return": "V",
+      "params": [
+        "Landroid/content/Context;"
+      ],
+      "action": "return-void"
+    },
+    {
+      "sdk": "Amplitude",
+      "class": "Lcom/amplitude/android/Amplitude;",
+      "name": "track",
+      "return": "V",
+      "params": [
+        "Ljava/lang/String;"
+      ],
+      "action": "return-void"
+    },
+    {
+      "sdk": "Mixpanel",
+      "class": "Lcom/mixpanel/android/mpmetrics/MixpanelAPI;",
+      "name": "track",
+      "return": "V",
+      "params": [
+        "Ljava/lang/String;"
+      ],
+      "action": "return-void"
+    },
+    {
+      "sdk": "Sentry",
+      "class": "Lio/sentry/Sentry;",
+      "name": "captureMessage",
+      "return": "Lio/sentry/protocol/SentryId;",
+      "params": [
+        "Ljava/lang/String;"
+      ],
+      "action": "return-null"
+    },
+    {
+      "sdk": "Branch",
+      "class": "Lio/branch/referral/Branch;",
+      "name": "initSession",
+      "return": "V",
+      "params": [
+        "Lio/branch/referral/Branch$BranchReferralInitListener;",
+        "Landroid/net/Uri;",
+        "Landroid/app/Activity;"
+      ],
+      "action": "return-void"
+    },
+    {
+      "sdk": "Firebase Analytics",
+      "class": "Lcom/google/firebase/analytics/FirebaseAnalytics;",
+      "name": "logEvent",
+      "return": "V",
+      "params": [
+        "Ljava/lang/String;",
+        "Landroid/os/Bundle;"
+      ],
+      "action": "return-void"
+    },
+    {
+      "sdk": "OneSignal",
+      "class": "Lcom/onesignal/OneSignal;",
+      "name": "initWithContext",
+      "return": "V",
+      "params": [
+        "Landroid/content/Context;"
+      ],
+      "action": "return-void"
+    },
+    {
+      "sdk": "AppCenter",
+      "class": "Lcom/microsoft/appcenter/AppCenter;",
+      "name": "start",
+      "return": "V",
+      "params": [
+        "Landroid/app/Application;",
+        "Ljava/lang/String;",
+        "[Ljava/lang/Class;"
+      ],
+      "action": "return-void"
+    },
+    {
+      "sdk": "Flurry",
+      "class": "Lcom/flurry/android/FlurryAgent;",
+      "name": "logEvent",
+      "return": "Lcom/flurry/android/FlurryEventRecordStatus;",
+      "params": [
+        "Ljava/lang/String;"
+      ],
+      "action": "return-null"
+    },
+    {
+      "sdk": "Firebase Analytics",
+      "class": "Lcom/google/firebase/analytics/FirebaseAnalytics;",
+      "name": "setAnalyticsCollectionEnabled",
+      "return": "V",
+      "params": [
+        "Z"
+      ],
+      "action": "return-void"
+    },
+    {
+      "sdk": "Sentry",
+      "class": "Lio/sentry/Sentry;",
+      "name": "init",
+      "return": "V",
+      "params": [
+        "Landroid/content/Context;"
+      ],
+      "action": "return-void"
+    },
+    {
+      "sdk": "Segment",
+      "class": "Lcom/segment/analytics/Analytics;",
+      "name": "track",
+      "return": "V",
+      "params": [
+        "Ljava/lang/String;"
+      ],
+      "action": "return-void"
+    },
+    {
+      "sdk": "PostHog",
+      "class": "Lcom/posthog/PostHog;",
+      "name": "capture",
+      "return": "V",
+      "params": [
+        "Ljava/lang/String;"
+      ],
+      "action": "return-void"
+    }
+  ],
+  "sinks": [
+    {
+      "name_in": [
+        "logevent",
+        "track",
+        "capture",
+        "capturemessage",
+        "captureexception",
+        "init",
+        "initialize",
+        "start",
+        "identify",
+        "screen",
+        "flush"
+      ]
+    }
+  ],
+  "excludes": [
+    "tracklist",
+    "soundtrack",
+    "backtrack",
+    "eventbus",
+    "onevent",
+    "logcat",
+    "dialog",
+    "catalog",
+    "segmentfinder"
+  ],
+  "locations": {
+    "dex": true,
+    "manifest": true,
+    "resources": true,
+    "assets": true,
+    "native": true
+  },
+  "action_hint": "stop-telemetry"
+}

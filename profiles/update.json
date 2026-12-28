@@ -1,0 +1,74 @@
+{
+  "id": "update",
+  "label": "Update check",
+  "description": "In-app update prompts and version-check gates.",
+  "keywords": [
+    "in-app update",
+    "inappupdate",
+    "appupdate",
+    "updateflow",
+    "checkforupdate",
+    "force update",
+    "forced update",
+    "version check",
+    "updateavailable",
+    "play core update",
+    "flexible update",
+    "immediate update"
+  ],
+  "sdk_prefixes": {
+    "Play In-App Update": "Lcom/google/android/play/core/appupdate/"
+  },
+  "known_hooks": [
+    {
+      "sdk": "Play In-App Update",
+      "class": "Lcom/google/android/play/core/appupdate/AppUpdateManager;",
+      "name": "startUpdateFlowForResult",
+      "return": "Z",
+      "params": [
+        "Lcom/google/android/play/core/appupdate/AppUpdateInfo;",
+        "I",
+        "Landroid/app/Activity;",
+        "I"
+      ],
+      "action": "return-false"
+    },
+    {
+      "sdk": "Play In-App Update",
+      "class": "Lcom/google/android/play/core/appupdate/AppUpdateManager;",
+      "name": "startUpdateFlowForResult",
+      "return": "Z",
+      "params": [
+        "Lcom/google/android/play/core/appupdate/AppUpdateInfo;",
+        "Lcom/google/android/play/core/appupdate/AppUpdateOptions;",
+        "Landroid/app/Activity;",
+        "I"
+      ],
+      "action": "return-false"
+    }
+  ],
+  "sinks": [
+    {
+      "name_in": [
+        "startupdateflow",
+        "checkforupdate",
+        "requestupdate",
+        "showupdate"
+      ]
+    }
+  ],
+  "excludes": [
+    "updatedat",
+    "lastupdate",
+    "updateui",
+    "updatetext"
+  ],
+  "locations": {
+    "dex": true,
+    "manifest": true,
+    "resources": true,
+    "assets": true,
+    "native": false
+  },
+  "action_hint": "stop-update-prompt"
+}

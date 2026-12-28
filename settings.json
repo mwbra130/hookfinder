@@ -1,0 +1,44 @@
+{
+  "mode": "results",
+  "depth": 1,
+  "auto_advance": true,
+  "thresholds": {
+    "tier1": 80,
+    "tier2": 60,
+    "tier3": 40,
+    "tier4": 20
+  },
+  "weights": {
+    "known_hook": 45,
+    "sdk_class": 12,
+    "reachable": 15,
+    "sink_path": 20,
+    "unique_string": 10,
+    "keyword_name": 10,
+    "keyword_string": 6,
+    "result_branched": 8,
+    "many_callers": 6,
+    "action_name": 10,
+    "unreachable": -35,
+    "no_sink": -25,
+    "result_ignored": -15,
+    "callback_param": -8,
+    "ambiguous_fingerprint": -20,
+    "ui_text_only": -25,
+    "generic_name": -6
+  },
+  "emulator": {
+    "adb_path": "",
+    "avd_name": "",
+    "headless": true,
+    "wait_seconds": 6,
+    "max_tier": 3,
+    "screenshots": true,
+    "auto_advance": true,
+    "package": ""
+  },
+  "scan": {
+    "rejected_cap": 500,
+    "max_upload_mb": 1024
+  }
+}

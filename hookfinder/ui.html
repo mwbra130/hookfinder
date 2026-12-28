@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HookFinder</title>
+<style>
+:root{--bg:#0b0e14;--panel:#131824;--panel2:#1a2130;--text:#e8ecf4;--muted:#9aa7bd;--accent:#4da3ff;--good:#3fb96f;--warn:#e0a83c;--bad:#e05555;--border:#2a3448}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,Segoe UI,Roboto,sans-serif}
+header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+h1{font-size:22px;margin:0}h2{font-size:17px}main{max-width:1100px;margin:0 auto;padding:18px}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px}
+#drop{border:2px dashed var(--border);border-radius:12px;padding:28px;text-align:center;color:var(--muted);cursor:pointer}
+#drop.over{border-color:var(--accent);color:var(--text)}
+input[type=text],textarea,select{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px;width:100%}
+textarea{min-height:90px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+button{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:10px 14px;cursor:pointer;font-size:15px}
+button:hover{border-color:var(--accent)}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:#04101f;font-weight:700;border-color:var(--accent)}
+button.cat.active{background:var(--accent);color:#04101f;font-weight:700}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.grow{flex:1}
+label{color:var(--muted);font-size:14px}
+.funnel{display:flex;gap:10px;flex-wrap:wrap}.stat{background:var(--panel2);border-radius:10px;padding:10px 14px;min-width:110px}
+.stat b{font-size:20px;display:block}.stat span{color:var(--muted);font-size:13px}
+.tier{margin-top:18px}.tier h2{margin:6px 0}
+.cand{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:12px;margin:8px 0}
+.cand code{word-break:break-all;font-size:13px}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;background:#24314a;font-size:12px;margin-right:6px}
+.badge.good{background:#173d27}.badge.warn{background:#453410}.badge.bad{background:#4a1d1d}
+.muted{color:var(--muted);font-size:14px}.err{color:var(--bad);white-space:pre-wrap}
+details{margin-top:8px}summary{cursor:pointer;color:var(--accent)}
+pre{white-space:pre-wrap;word-break:break-word;background:#0d1119;padding:10px;border-radius:8px;font-size:12px;max-height:320px;overflow:auto}
+.hidden{display:none}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:720px){.grid{grid-template-columns:1fr}button{padding:12px}}
+</style></head><body>
+<header><h1>HookFinder</h1><div class="row">
+<button id="navHome">Scan</button><button id="navSettings">Settings</button></div></header>
+<main>
+<section id="viewHome">
+ <div class="panel">
+  <div id="drop" tabindex="0">Drop APK / XAPK / APKM here, or click to pick a file
+    <div id="fileName" class="muted"></div></div>
+  <input type="file" id="fileInput" class="hidden" accept=".apk,.xapk,.apkm,.zip">
+  <p class="muted">…or enter a Windows path (APK file or jadx export folder):</p>
+  <input type="text" id="pathInput" placeholder="C:\Users\you\Downloads\app.apk  or  C:\jadx-out">
+ </div>
+ <div class="panel">
+  <h2>What are you hunting?</h2>
+  <div class="row" id="cats"></div>
+  <h2>Mode</h2>
+  <div class="row" role="radiogroup" aria-label="Mode">
+    <label><input type="radio" name="mode" value="results" checked> Results only</label>
+    <label><input type="radio" name="mode" value="emulator"> Results + emulator test</label>
+  </div>
+  <h2>Show depth</h2>
+  <div class="row" id="depthRow"></div>
+  <p><button class="primary" id="scanBtn">Scan</button></p>
+  <div id="progress" class="muted"></div><div id="error" class="err"></div>
+ </div>
+ <div class="panel hidden" id="resultsPanel">
+  <h2 id="resultTitle">Results</h2>
+  <div class="funnel" id="funnel"></div>
+  <p class="muted" id="sdkLine"></p><p class="muted" id="emuLine"></p>
+  <div class="row">
+    <button id="exportReport">Export report</button>
+    <button id="exportJson">Export JSON</button>
+    <button id="exportPatch">Export Morphe patch</button>
+    <button id="testEmu">Test in emulator</button>
+    <label><input type="checkbox" id="showRejected"> Show rejected audit</label>
+  </div>
+  <div id="tiers"></div>
+  <button id="showMore" class="hidden">Show more</button>
+  <div id="rejectedBox" class="hidden"></div>
+ </div>
+</section>
+<section id="viewSettings" class="hidden">
+ <div class="panel"><h2>Settings</h2>
+  <div class="grid">
+   <label>Default mode<select id="setMode"><option value="results">Results only</option><option value="emulator">Results + emulator test</option></select></label>
+   <label>Default depth (1-5)<input type="text" id="setDepth"></label>
+   <label>Tier thresholds tier1,tier2,tier3,tier4<input type="text" id="setThresholds"></label>
+   <label>Weights JSON<textarea id="setWeights"></textarea></label>
+   <label>adb path (blank = auto-find)<input type="text" id="setAdb"></label>
+   <label>AVD name (blank = use connected device)<input type="text" id="setAvd"></label>
+   <label>Emulator wait seconds<input type="text" id="setWait"></label>
+   <label>Max tier to test<input type="text" id="setMaxTier"></label>
+   <label>Package override (blank = from APK)<input type="text" id="setPackage"></label>
+   <label><input type="checkbox" id="setHeadless"> Headless emulator</label>
+   <label><input type="checkbox" id="setAutoAdvance"> Auto-advance tiers</label>
+   <label><input type="checkbox" id="setScreenshots"> Screenshots</label>
+  </div>
+  <p><button class="primary" id="saveSettings">Save settings</button></p>
+  <div id="settingsMsg" class="muted"></div>
+ </div>
+ <div class="panel"><h2>Search profiles</h2>
+  <div class="row" id="profileTabs"></div>
+  <div class="grid" style="margin-top:12px">
+   <label>Label<input type="text" id="pLabel"></label>
+   <label>Description<input type="text" id="pDesc"></label>
+   <label>Keywords (one per line)<textarea id="pKeywords"></textarea></label>
+   <label>Excludes (one per line)<textarea id="pExcludes"></textarea></label>
+   <label>SDK prefixes (Name = Lprefix/ per line)<textarea id="pSdks"></textarea></label>
+   <label>Sinks (method names, one per line)<textarea id="pSinks"></textarea></label>
+   <label>Known hooks JSON<textarea id="pHooks"></textarea></label>
+   <label>Scan locations (dex,manifest,resources,assets,native)<input type="text" id="pLocations"></label>
+  </div>
+  <label>Raw profile JSON<textarea id="pRaw" style="min-height:160px"></textarea></label>
+  <div class="row" style="margin-top:10px">
+    <button class="primary" id="saveProfile">Save profile</button>
+    <button id="saveRaw">Save raw JSON</button>
+    <button id="resetProfile">Reset to default</button>
+    <button id="exportProfile">Export profile</button>
+    <label>Import <input type="file" id="importProfile" accept=".json"></label>
+  </div>
+  <div id="profileMsg" class="muted"></div>
+ </div>
+</section>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+let state=null, category="ads", depth=1, uploadId=null, result=null, shownTier=1;
+const CATS=[["ads","Remove ads"],["telemetry","Remove telemetry"],["custom","Custom search"],["update","Update check"],["signin","Sign-in census"],["all","All"]];
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function api(path,opts){const r=await fetch(path,opts);const t=await r.text();
+  let data;try{data=JSON.parse(t);}catch(e){data={error:t};}
+  if(!r.ok)throw new Error(data.error||("HTTP "+r.status));return data;}
+function renderCats(){$("cats").innerHTML=CATS.map(([id,label])=>
+  `<button class="cat ${id===category?'active':''}" data-cat="${id}">${esc(label)}</button>`).join("");
+  document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{category=b.dataset.cat;renderCats();});
+  $("depthRow").innerHTML=[1,2,3,4,5].map(d=>
+   `<label><input type="radio" name="depth" value="${d}" ${d===depth?'checked':''}> ${d===1?'Most likely only':d===5?'Everything':'Up to tier '+d}</label>`).join("");
+  document.querySelectorAll("[name=depth]").forEach(r=>r.onchange=()=>{depth=+r.value;shownTier=depth;renderResults();});}
+async function loadState(){state=await api("/api/state");
+  depth=state.settings.depth||1;
+  document.querySelector(`[name=mode][value="${state.settings.mode||'results'}"]`).checked=true;
+  renderCats();fillSettings();renderProfileTabs();}
+$("navHome").onclick=()=>{$("viewHome").classList.remove("hidden");$("viewSettings").classList.add("hidden");};
+$("navSettings").onclick=()=>{$("viewSettings").classList.remove("hidden");$("viewHome").classList.add("hidden");};
+const drop=$("drop"),fileInput=$("fileInput");
+drop.onclick=()=>fileInput.click();
+drop.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();fileInput.click();}};
+["dragover","dragenter"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over");}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over");}));
+drop.addEventListener("drop",e=>{const f=e.dataTransfer.files[0];if(f)uploadFile(f);});
+fileInput.onchange=()=>{if(fileInput.files[0])uploadFile(fileInput.files[0]);};
+async function uploadFile(f){$("fileName").textContent="Uploading "+f.name+" ("+Math.round(f.size/1048576*10)/10+" MB)…";
+  try{const r=await fetch("/api/upload?filename="+encodeURIComponent(f.name),{method:"POST",body:f});
+    const d=await r.json();if(!r.ok)throw new Error(d.error||r.status);
+    uploadId=d.upload_id;$("pathInput").value="";$("fileName").textContent=f.name+" ready";
+  }catch(e){$("error").textContent="Upload failed: "+e.message;}}
+$("scanBtn").onclick=async()=>{
+  $("error").textContent="";result=null;$("resultsPanel").classList.add("hidden");
+  const mode=document.querySelector("[name=mode]:checked").value;
+  try{const d=await api("/api/scan",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({category,mode,upload_id:uploadId,path:$("pathInput").value})});
+    pollJob(d.job_id);
+  }catch(e){$("error").textContent=e.message;}};
+async function pollJob(id){for(;;){const j=await api("/api/job/"+id);
+  $("progress").textContent=(j.log||[]).slice(-3).join("  •  ")||j.message||"";
+  if(j.status==="done"){result=j.result;shownTier=depth;renderResults();return;}
+  if(j.status==="error"){$("error").textContent=j.error||"scan failed";return;}
+  await new Promise(r=>setTimeout(r,600));}}
+function candRow(c,extra=""){
+  const anchors=(c.strings||[]).map(s=>esc(s.value)).join(", ");
+  const emu=(result.emulator?.results||[]).find(r=>r.id===c.id);
+  return `<div class="cand"><label><input type="checkbox" class="sel" value="${esc(c.id)}" checked>
+   <code>${esc(c.id)}</code></label>
+   <div><span class="badge">score ${esc(c.score)}</span><span class="badge">${esc(c.action)}</span>
+   <span class="badge">${esc(c.proof)}</span>${c.known_hook?`<span class="badge good">${esc(c.known_hook)}</span>`:""}
+   ${c.callback_param?'<span class="badge warn">callback param</span>':""}
+   ${emu?`<span class="badge ${emu.verdict==='worked'?'good':emu.verdict==='failed'?'bad':'warn'}">emulator: ${esc(emu.verdict)}</span>`:""}${extra}</div>
+   <div class="muted">${esc(c.action_note||"")}${anchors?" • anchors: "+anchors:""}</div>
+   <details><summary>Evidence</summary><pre>${esc(JSON.stringify({evidence:c.evidence,score_reasons:c.score_reasons,callers:c.callers,chain_entry:c.chain_entry,chain_sink:c.chain_sink,keyword_strings:c.keyword_strings,fingerprint_matches:c.fingerprint_matches,merged_hits:c.merged_hits,reject_reasons:c.reject_reasons},null,2))}</pre></details></div>`;}
+function renderResults(){if(!result)return;
+  $("resultsPanel").classList.remove("hidden");
+  $("resultTitle").textContent="Results: "+(result.profile_label||"")+" — "+(result.app?.package||"unknown package")+" "+(result.app?.version||"");
+  const f=result.funnel||{};
+  $("funnel").innerHTML=[["Raw hits",f.raw_hits],["Unique methods",f.unique_methods],["Reachable",f.reachable],
+    ["Sink path",f.sink_path],["Candidates",f.candidates],["Rejected",f.rejected]]
+    .map(([k,v])=>`<div class="stat"><b>${esc(v??0)}</b><span>${esc(k)}</span></div>`).join("");
+  $("sdkLine").textContent="Engine: "+(result.engine||"")+" • SDKs found: "+((result.sdks_found||[]).join(", ")||"none")
+    +((result.warnings||[]).length?" • Warnings: "+result.warnings.join("; "):"");
+  const emu=result.emulator||{};
+  $("emuLine").textContent="Emulator: "+(emu.status||"not-run")+(emu.reason?" — "+emu.reason:"")
+    +(emu.winner?" • Winner: "+emu.winner.id:"");
+  let html="";
+  for(let t=1;t<=shownTier;t++){
+    const cands=(result.candidates||[]).filter(c=>c.tier===t);
+    html+=`<div class="tier"><h2>Tier ${t}: ${esc(result.tier_labels?.[t]||"")} (${cands.length})</h2>`
+      +(cands.length?cands.map(c=>candRow(c)).join(""):'<p class="muted">None in this tier.</p>')+"</div>";
+  }
+  $("tiers").innerHTML=html;
+  $("showMore").classList.toggle("hidden",shownTier>=5);
+  renderRejected();}
+$("showMore").onclick=()=>{shownTier=Math.min(5,shownTier+1);renderResults();};
+$("showRejected").onchange=renderRejected;
+function renderRejected(){const box=$("rejectedBox");
+  if(!$("showRejected").checked||!result){box.classList.add("hidden");return;}
+  box.classList.remove("hidden");
+  const byReason=Object.entries(result.rejected_by_reason||{}).map(([k,v])=>esc(k)+": "+v).join(" • ");
+  box.innerHTML="<h2>Rejected audit</h2><p class='muted'>"+byReason+"</p>"
+    +(result.rejected||[]).map(c=>candRow(c,` <button data-resurrect="${esc(c.id)}">Resurrect to Maybe</button>`)).join("");
+  box.querySelectorAll("[data-resurrect]").forEach(b=>b.onclick=()=>{
+    const c=result.rejected.find(x=>x.id===b.dataset.resurrect);if(!c)return;
+    result.rejected=result.rejected.filter(x=>x.id!==c.id);
+    c.tier=3;c.reject_reasons=[];c.proof="maybe";result.candidates.push(c);
+    if(shownTier<3)shownTier=3;renderResults();});}
+function selectedIds(){return [...document.querySelectorAll(".sel:checked")].map(x=>x.value);}
+async function download(path,filename){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({result,selected:selectedIds()})});
+  if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error||r.status);}
+  const blob=await r.blob();const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download=filename;a.click();URL.revokeObjectURL(a.href);}
+$("exportReport").onclick=()=>download("/api/export/report","hookfinder-report.html").catch(e=>$("error").textContent=e.message);
+$("exportJson").onclick=()=>download("/api/export/json","hookfinder-result.json").catch(e=>$("error").textContent=e.message);
+$("exportPatch").onclick=()=>download("/api/export/patch","hookfinder-patch.zip").catch(e=>$("error").textContent=e.message);
+$("testEmu").onclick=async()=>{$("emuLine").textContent="Emulator: running…";
+  try{const d=await api("/api/emulator/test",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({result})});
+    result.emulator=d.emulator;renderResults();
+  }catch(e){$("error").textContent=e.message;}};
+// Settings
+function fillSettings(){const s=state.settings;
+  $("setMode").value=s.mode;$("setDepth").value=s.depth;
+  $("setThresholds").value=[s.thresholds.tier1,s.thresholds.tier2,s.thresholds.tier3,s.thresholds.tier4].join(",");
+  $("setWeights").value=JSON.stringify(s.weights,null,2);
+  $("setAdb").value=s.emulator.adb_path||"";$("setAvd").value=s.emulator.avd_name||"";
+  $("setWait").value=s.emulator.wait_seconds;$("setMaxTier").value=s.emulator.max_tier;
+  $("setPackage").value=s.emulator.package||"";
+  $("setHeadless").checked=!!s.emulator.headless;$("setAutoAdvance").checked=!!s.emulator.auto_advance;
+  $("setScreenshots").checked=!!s.emulator.screenshots;}
+$("saveSettings").onclick=async()=>{try{
+  const th=$("setThresholds").value.split(",").map(x=>+x.trim());
+  const s=JSON.parse(JSON.stringify(state.settings));
+  s.mode=$("setMode").value;s.depth=+$("setDepth").value;
+  s.thresholds={tier1:th[0],tier2:th[1],tier3:th[2],tier4:th[3]};
+  s.weights=JSON.parse($("setWeights").value);
+  Object.assign(s.emulator,{adb_path:$("setAdb").value,avd_name:$("setAvd").value,
+    wait_seconds:+$("setWait").value,max_tier:+$("setMaxTier").value,package:$("setPackage").value,
+    headless:$("setHeadless").checked,auto_advance:$("setAutoAdvance").checked,screenshots:$("setScreenshots").checked});
+  const d=await api("/api/settings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({settings:s})});
+  state.settings=d.settings;$("settingsMsg").textContent="Saved.";
+}catch(e){$("settingsMsg").textContent="Error: "+e.message;}};
+let profileId="ads";
+function renderProfileTabs(){$("profileTabs").innerHTML=state.profile_ids.map(id=>
+  `<button class="cat ${id===profileId?'active':''}" data-prof="${id}">${esc(state.profiles[id].label)}</button>`).join("");
+  document.querySelectorAll("[data-prof]").forEach(b=>b.onclick=()=>{profileId=b.dataset.prof;renderProfileTabs();});
+  fillProfile();}
+function lines(id){return $(id).value.split("\n").map(x=>x.trim()).filter(Boolean);}
+function fillProfile(){const p=state.profiles[profileId];if(!p)return;
+  $("pLabel").value=p.label;$("pDesc").value=p.description||"";
+  $("pKeywords").value=(p.keywords||[]).join("\n");
+  $("pExcludes").value=(p.excludes||[]).join("\n");
+  $("pSdks").value=Object.entries(p.sdk_prefixes||{}).map(([k,v])=>k+" = "+v).join("\n");
+  $("pSinks").value=(p.sinks||[]).flatMap(s=>s.name_in||(s.name?[s.name]:[])).join("\n");
+  $("pHooks").value=JSON.stringify(p.known_hooks||[],null,2);
+  $("pLocations").value=Object.entries(p.locations||{}).filter(([,v])=>v).map(([k])=>k).join(",");
+  $("pRaw").value=JSON.stringify(p,null,2);}
+function collectProfile(){const p=JSON.parse(JSON.stringify(state.profiles[profileId]));
+  p.label=$("pLabel").value;p.description=$("pDesc").value;
+  p.keywords=lines("pKeywords");p.excludes=lines("pExcludes");
+  p.sdk_prefixes={};lines("pSdks").forEach(l=>{const i=l.indexOf("=");if(i>0)p.sdk_prefixes[l.slice(0,i).trim()]=l.slice(i+1).trim();});
+  p.sinks=(state.profiles[profileId].sinks||[]).filter(s=>s.class||s.class_prefix).concat([{name_in:lines("pSinks")}]);
+  p.known_hooks=JSON.parse($("pHooks").value||"[]");
+  p.locations={};$("pLocations").value.split(",").map(x=>x.trim()).filter(Boolean).forEach(k=>p.locations[k]=true);
+  return p;}
+async function saveProfile(p){const d=await api("/api/profile/"+profileId,{method:"POST",
+  headers:{"Content-Type":"application/json"},body:JSON.stringify({profile:p})});
+  state.profiles[profileId]=d.profile;renderProfileTabs();$("profileMsg").textContent="Saved "+profileId+".";}
+$("saveProfile").onclick=()=>saveProfile(collectProfile()).catch(e=>$("profileMsg").textContent="Error: "+e.message);
+$("saveRaw").onclick=()=>{try{saveProfile(JSON.parse($("pRaw").value));}catch(e){$("profileMsg").textContent="Error: "+e.message;}};
+$("resetProfile").onclick=async()=>{try{const d=await api("/api/profile/"+profileId+"/reset",{method:"POST",
+  headers:{"Content-Type":"application/json"},body:"{}"});
+  state.profiles[profileId]=d.profile;renderProfileTabs();$("profileMsg").textContent="Reset "+profileId+".";
+}catch(e){$("profileMsg").textContent="Error: "+e.message;}};
+$("exportProfile").onclick=()=>{window.location="/api/profile/"+profileId+"/export";};
+$("importProfile").onchange=async()=>{const f=$("importProfile").files[0];if(!f)return;
+  try{const p=JSON.parse(await f.text());
+    const d=await api("/api/profile/import",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({profile:p})});
+    state.profiles[d.profile.id]=d.profile;profileId=d.profile.id;renderProfileTabs();
+    $("profileMsg").textContent="Imported "+profileId+".";
+  }catch(e){$("profileMsg").textContent="Error: "+e.message;}};
+loadState().catch(e=>{$("error").textContent=e.message;});
+</script></body></html>

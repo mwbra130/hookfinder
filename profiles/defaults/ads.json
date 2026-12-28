@@ -1,0 +1,274 @@
+{
+  "id": "ads",
+  "label": "Remove ads",
+  "description": "Ad SDK init, load and show hooks plus app wrappers that gate ads.",
+  "keywords": [
+    "admob",
+    "applovin",
+    "interstitial",
+    "rewarded",
+    "banner ad",
+    "app open ad",
+    "adunit",
+    "ad_unit",
+    "adrequest",
+    "loadad",
+    "showad",
+    "mediation",
+    "unity ads",
+    "ironsource",
+    "chartboost",
+    "vungle",
+    "pangle",
+    "mintegral",
+    "facebook ads",
+    "amazon ads",
+    "inmobi",
+    "startapp",
+    "adcolony",
+    "tapjoy",
+    "fyber",
+    "smaato",
+    "bidmachine",
+    "bigo",
+    "liftoff",
+    "mopub",
+    "yandex ads",
+    "digital turbine",
+    "hyprmx",
+    "kidoz",
+    "google ads",
+    "adsdk",
+    "admanager",
+    "adloader",
+    "adview",
+    "nativead",
+    "splash ad",
+    "video ad"
+  ],
+  "sdk_prefixes": {
+    "AdMob": "Lcom/google/android/gms/ads/",
+    "Amazon Ads": "Lcom/amazon/device/ads/",
+    "AppLovin": "Lcom/applovin/",
+    "Chartboost": "Lcom/chartboost/",
+    "Digital Turbine": "Lcom/digitalturbine/",
+    "Facebook Ads": "Lcom/facebook/ads/",
+    "HyprMX": "Lcom/hyprmx/",
+    "InMobi": "Lcom/inmobi/",
+    "Kidoz": "Lcom/kidoz/",
+    "Mintegral": "Lcom/mbridge/msdk/",
+    "Pangle": "Lcom/bytedance/sdk/openadsdk/",
+    "StartApp": "Lcom/startapp/",
+    "Unity Ads": "Lcom/unity3d/ads/",
+    "Vungle": "Lcom/vungle/",
+    "Yandex Ads": "Lcom/yandex/mobile/ads/",
+    "ironSource": "Lcom/ironsource/",
+    "MoPub": "Lcom/mopub/",
+    "AdColony": "Lcom/adcolony/",
+    "Tapjoy": "Lcom/tapjoy/",
+    "Fyber": "Lcom/fyber/",
+    "Smaato": "Lcom/smaato/",
+    "BidMachine": "Lio/bidmachine/",
+    "Bigo Ads": "Lsg/bigo/ads/",
+    "Liftoff": "Lcom/liftoff/"
+  },
+  "known_hooks": [
+    {
+      "sdk": "AdMob",
+      "class": "Lcom/google/android/gms/ads/interstitial/InterstitialAd;",
+      "name": "show",
+      "return": "V",
+      "params": [
+        "Landroid/app/Activity;"
+      ],
+      "action": "return-void"
+    },
+    {
+      "sdk": "AdMob",
+      "class": "Lcom/google/android/gms/ads/appopen/AppOpenAd;",
+      "name": "show",
+      "return": "V",
+      "params": [
+        "Landroid/app/Activity;"
+      ],
+      "action": "return-void"
+    },
+    {
+      "sdk": "Unity Ads",
+      "class": "Lcom/unity3d/ads/UnityAds;",
+      "name": "show",
+      "return": "V",
+      "params": [
+        "Landroid/app/Activity;",
+        "Ljava/lang/String;"
+      ],
+      "action": "return-void"
+    },
+    {
+      "sdk": "AppLovin",
+      "class": "Lcom/applovin/mediation/ads/MaxInterstitialAd;",
+      "name": "showAd",
+      "return": "V",
+      "params": [],
+      "action": "return-void"
+    },
+    {
+      "sdk": "AppLovin",
+      "class": "Lcom/applovin/mediation/ads/MaxAppOpenAd;",
+      "name": "showAd",
+      "return": "V",
+      "params": [],
+      "action": "return-void"
+    },
+    {
+      "sdk": "ironSource",
+      "class": "Lcom/ironsource/mediationsdk/IronSource;",
+      "name": "showInterstitial",
+      "return": "V",
+      "params": [],
+      "action": "return-void"
+    },
+    {
+      "sdk": "Facebook Ads",
+      "class": "Lcom/facebook/ads/InterstitialAd;",
+      "name": "show",
+      "return": "Z",
+      "params": [],
+      "action": "return-false"
+    },
+    {
+      "sdk": "Chartboost",
+      "class": "Lcom/chartboost/sdk/Chartboost;",
+      "name": "showInterstitial",
+      "return": "V",
+      "params": [
+        "Ljava/lang/String;"
+      ],
+      "action": "return-void"
+    },
+    {
+      "sdk": "Vungle",
+      "class": "Lcom/vungle/ads/VungleAds;",
+      "name": "show",
+      "return": "V",
+      "params": [],
+      "action": "return-void"
+    },
+    {
+      "sdk": "AppLovin",
+      "class": "Lcom/applovin/sdk/AppLovinSdk;",
+      "name": "initializeSdk",
+      "return": "V",
+      "params": [
+        "Landroid/content/Context;"
+      ],
+      "action": "return-void"
+    },
+    {
+      "sdk": "AdMob",
+      "class": "Lcom/google/android/gms/ads/MobileAds;",
+      "name": "initialize",
+      "return": "V",
+      "params": [
+        "Landroid/content/Context;"
+      ],
+      "action": "return-void"
+    },
+    {
+      "sdk": "AdMob",
+      "class": "Lcom/google/android/gms/ads/AdView;",
+      "name": "loadAd",
+      "return": "V",
+      "params": [
+        "Lcom/google/android/gms/ads/AdRequest;"
+      ],
+      "action": "return-void"
+    },
+    {
+      "sdk": "AdMob",
+      "class": "Lcom/google/android/gms/ads/interstitial/InterstitialAd;",
+      "name": "load",
+      "return": "V",
+      "params": [
+        "Landroid/content/Context;",
+        "Ljava/lang/String;",
+        "Lcom/google/android/gms/ads/AdRequest;",
+        "Lcom/google/android/gms/ads/interstitial/InterstitialAdLoadCallback;"
+      ],
+      "action": "return-void"
+    },
+    {
+      "sdk": "AppLovin",
+      "class": "Lcom/applovin/mediation/ads/MaxAdView;",
+      "name": "loadAd",
+      "return": "V",
+      "params": [],
+      "action": "return-void"
+    },
+    {
+      "sdk": "ironSource",
+      "class": "Lcom/ironsource/mediationsdk/IronSource;",
+      "name": "loadInterstitial",
+      "return": "V",
+      "params": [],
+      "action": "return-void"
+    },
+    {
+      "sdk": "Unity Ads",
+      "class": "Lcom/unity3d/ads/UnityAds;",
+      "name": "load",
+      "return": "V",
+      "params": [
+        "Ljava/lang/String;"
+      ],
+      "action": "return-void"
+    }
+  ],
+  "sinks": [
+    {
+      "name_in": [
+        "showad",
+        "loadad",
+        "showinterstitial",
+        "loadinterstitial",
+        "showbanner",
+        "loadbanner",
+        "showrewarded",
+        "loadrewarded",
+        "initializeads",
+        "initads"
+      ]
+    },
+    {
+      "class_prefix": "Lcom/google/android/gms/ads/",
+      "name_in": [
+        "show",
+        "load",
+        "loadad",
+        "initialize"
+      ]
+    }
+  ],
+  "excludes": [
+    "adapter",
+    "address",
+    "admin",
+    "download",
+    "shadow",
+    "read",
+    "loadimage",
+    "loading",
+    "thread",
+    "head",
+    "adviewholder",
+    "safebrowsing"
+  ],
+  "locations": {
+    "dex": true,
+    "manifest": true,
+    "resources": true,
+    "assets": true,
+    "native": true
+  },
+  "action_hint": "hide-ads"
+}

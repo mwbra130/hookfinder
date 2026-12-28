@@ -1,0 +1,76 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, for example v0.1.0"
+        required: true
+        default: "v0.1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Windows zip
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${{ inputs.tag }}"
+          if [ -z "$TAG" ]; then TAG="${GITHUB_REF_NAME}"; fi
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          rm -rf staging
+          mkdir -p staging/hookfinder
+          rsync -a \
+            --exclude ".git" \
+            --exclude ".github" \
+            --exclude "staging" \
+            --exclude "core/target" \
+            --exclude "core/core" \
+            --exclude "cache/*" \
+            --exclude "output/*" \
+            --exclude "__pycache__" \
+            --exclude "*.pyc" \
+            ./ staging/hookfinder/
+          mkdir -p staging/hookfinder/cache staging/hookfinder/output
+          touch staging/hookfinder/cache/.gitkeep staging/hookfinder/output/.gitkeep
+          test -f staging/hookfinder/start.bat
+          test -f staging/hookfinder/core/core.exe
+          cd staging
+          zip -r "../hookfinder-${TAG}-windows.zip" hookfinder
+          cd ..
+          sha256sum "hookfinder-${TAG}-windows.zip" > "hookfinder-${TAG}-windows.zip.sha256"
+          unzip -l "hookfinder-${TAG}-windows.zip" | head -n 60
+
+      - name: Publish release with downloadable zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          NOTES=$(cat <<'EOF'
+          ## Download
+
+          Download **hookfinder-${TAG}-windows.zip** below, unzip it anywhere, then double-click **hookfinder/start.bat**.
+
+          Python 3.10 or newer must be installed with "Add python.exe to PATH" ticked. The Rust scanner core/core.exe is already included. Results-only mode is the default; emulator flip-testing is opt-in in the app.
+
+          The .sha256 file lets you verify the zip download.
+          EOF
+          )
+          NOTES="${NOTES//\$\{TAG\}/$TAG}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "hookfinder-${TAG}-windows.zip" "hookfinder-${TAG}-windows.zip.sha256" --clobber
+          else
+            gh release create "$TAG" "hookfinder-${TAG}-windows.zip" "hookfinder-${TAG}-windows.zip.sha256" \
+              --title "HookFinder $TAG" --notes "$NOTES"
+          fi
+          gh release view "$TAG"

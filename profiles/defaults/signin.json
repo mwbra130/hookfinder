@@ -1,0 +1,69 @@
+{
+  "id": "signin",
+  "label": "Sign-in census",
+  "description": "Find Google/Firebase sign-in surfaces. Census only: export does not fake sign-in.",
+  "keywords": [
+    "google sign-in",
+    "googlesignin",
+    "sign in with google",
+    "firebase auth",
+    "credential manager",
+    "getcredential",
+    "play games sign",
+    "gamesignin",
+    "oauth",
+    "idtoken",
+    "requestidtoken"
+  ],
+  "sdk_prefixes": {
+    "Credential Manager": "Landroidx/credentials/",
+    "Firebase Auth": "Lcom/google/firebase/auth/",
+    "Google Sign-In": "Lcom/google/android/gms/auth/api/signin/",
+    "Play Games": "Lcom/google/android/gms/games/"
+  },
+  "known_hooks": [
+    {
+      "sdk": "Google Sign-In",
+      "class": "Lcom/google/android/gms/auth/api/signin/GoogleSignInClient;",
+      "name": "getSignInIntent",
+      "return": "Landroid/content/Intent;",
+      "params": [],
+      "action": "census-only"
+    },
+    {
+      "sdk": "Credential Manager",
+      "class": "Landroidx/credentials/CredentialManager;",
+      "name": "getCredential",
+      "return": "Landroidx/credentials/GetCredentialResponse;",
+      "params": [
+        "Landroid/content/Context;",
+        "Landroidx/credentials/GetCredentialRequest;"
+      ],
+      "action": "census-only"
+    }
+  ],
+  "sinks": [
+    {
+      "name_in": [
+        "getsigninintent",
+        "getcredential",
+        "signin",
+        "requestidtoken"
+      ]
+    }
+  ],
+  "excludes": [
+    "signal",
+    "design",
+    "assign",
+    "signature"
+  ],
+  "locations": {
+    "dex": true,
+    "manifest": true,
+    "resources": true,
+    "assets": false,
+    "native": false
+  },
+  "action_hint": "census"
+}
