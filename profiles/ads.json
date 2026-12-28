@@ -250,16 +250,11 @@
     }
   ],
   "excludes": [
-    "adapter",
     "address",
     "admin",
-    "download",
     "shadow",
     "read",
     "loadimage",
-    "loading",
-    "thread",
-    "head",
     "adviewholder",
     "safebrowsing"
   ],

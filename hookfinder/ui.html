@@ -187,6 +187,9 @@ details.evidence summary{cursor:pointer;color:var(--accent);font-size:13.5px;fon
 .ev-box .mono{font-size:12px;word-break:break-all}
 #showMore{width:100%;margin-top:18px;padding:15px;font-size:15.5px}
 .empty{border:1px dashed var(--border2);border-radius:12px;padding:20px;text-align:center;color:var(--muted)}
+.stale{display:none;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.55);
+  color:#fcd34d;border-radius:12px;padding:12px 15px;margin:14px 0 4px;font-size:14px;font-weight:600}
+.stale.on{display:block}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .grid label,.stack label{display:block;color:var(--muted);font-size:13.5px;font-weight:600}
 .grid label input,.grid label select,.grid label textarea,
@@ -231,6 +234,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 34px;color:var(--faint);fon
   </nav>
 </div></header>
 <main>
+<div class="stale" id="stateWarnings" role="alert"></div>
 <section id="viewHome">
   <div class="hero">
     <h2>Scan the whole app.<br>Keep only the <span class="grad">real hooks.</span></h2>
@@ -296,6 +300,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 34px;color:var(--faint);fon
     </div>
     <div class="funnel" id="funnel"></div>
     <div class="chips" id="sdkChips"></div>
+    <div class="stale" id="staleBanner"></div>
     <p class="muted" id="emuLine"></p>
     <div class="toolbar">
       <button class="btn" id="exportPatch">Export Morphe patch</button>
@@ -337,6 +342,8 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 34px;color:var(--faint);fon
       <label>Wait seconds after launch<input type="text" id="setWait"></label>
       <label>Max tier to test<input type="text" id="setMaxTier"></label>
       <label>Package override (blank = from APK)<input type="text" id="setPackage" class="mono"></label>
+      <label>Device serial (blank = first online)<input type="text" id="setSerial" class="mono" placeholder="emulator-5554"></label>
+      <label>Screenshot output folder (blank = output/emulator)<input type="text" id="setOutputDir" class="mono"></label>
     </div>
     <div class="stack" style="margin-top:14px">
       <div class="switch-row"><div><b>Headless emulator</b><span>Run the AVD with no window. Screenshots and UI dumps still work.</span></div>
@@ -384,7 +391,36 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 34px;color:var(--faint);fon
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-let state=null, category="ads", depth=1, uploadId=null, result=null, shownTier=1, scanning=false;
+let state=null, category="ads", depth=1, uploadId=null, uploadName="", result=null, shownTier=1, scanning=false;
+let selectedSet=new Set(), resultsStale=false, uploadSeq=0, uploading=false;
+let scanSnapshot=null, resultSnapshot=null, configVersion=0;
+function currentInputs(){return {category,configVersion,
+  mode:document.querySelector("[name=mode]:checked")?.value||"results",
+  uploadId:$("pathInput").value.trim()?null:uploadId,
+  path:$("pathInput").value.trim()};}
+function inputsMatch(a,b){return !!a&&!!b&&a.category===b.category&&a.mode===b.mode
+  &&a.uploadId===b.uploadId&&a.path===b.path&&a.configVersion===b.configVersion;}
+function renderStateWarnings(){
+  const w=(state&&state.warnings)||[];
+  const b=$("stateWarnings");
+  if(w.length){b.textContent="⚠ "+w.join("  •  ");b.classList.add("on");}
+  else{b.textContent="";b.classList.remove("on");}}
+async function refreshStateWarnings(){
+  try{const d=await api("/api/state");state.warnings=d.warnings||[];
+    renderStateWarnings();}catch(e){/* keep last known warnings */}}
+function refreshStale(){ // input changed back to what produced the results
+  if(result&&resultsStale&&inputsMatch(currentInputs(),resultSnapshot))clearStale();}
+function markStale(reason){
+  if(!result)return;
+  resultsStale=true;
+  const b=$("staleBanner");
+  b.textContent="⚠ Results are stale: "+reason+" Rescan before exporting or emulator testing.";
+  b.classList.add("on");
+  ["exportPatch","exportReport","exportJson","testEmu"].forEach(id=>$(id).disabled=true);}
+function clearStale(){
+  resultsStale=false;
+  const b=$("staleBanner");b.textContent="";b.classList.remove("on");
+  ["exportPatch","exportReport","exportJson","testEmu"].forEach(id=>$(id).disabled=false);}
 const ICONS={
  ads:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
  telemetry:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 19V9m6 10V5m6 14v-8m4 8H2"/></svg>',
@@ -409,17 +445,21 @@ function renderCats(){
   $("cats").innerHTML=CATS.map(([id,label,desc])=>
    `<button class="cat ${id===category?'active':''}" data-cat="${id}">${ICONS[id]}
      <span class="cat-label">${esc(label)}</span><span class="cat-desc">${esc(desc)}</span></button>`).join("");
-  document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{category=b.dataset.cat;renderCats();});
+  document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{
+    if(category!==b.dataset.cat){category=b.dataset.cat;
+      if(result&&result.category!==category)markStale("category changed.");
+      else refreshStale();}
+    renderCats();});
   const depthLabels={1:"Most likely only",2:"Up to tier 2",3:"Up to tier 3",4:"Up to tier 4",5:"Everything"};
   $("depthRow").innerHTML=[1,2,3,4,5].map(d=>
    `<label><input type="radio" name="depth" value="${d}" ${d===depth?'checked':''}><span>${depthLabels[d]}</span></label>`).join("");
   document.querySelectorAll("[name=depth]").forEach(r=>r.onchange=()=>{
-    depth=+r.value;shownTier=Math.max(shownTier,depth);if(result)renderResults();});}
+    depth=+r.value;shownTier=depth;if(result)renderResults();});}
 async function loadState(){state=await api("/api/state");
   depth=state.settings.depth||1;
   const mode=document.querySelector(`[name=mode][value="${state.settings.mode||'results'}"]`);
   if(mode)mode.checked=true;
-  renderCats();fillSettings();renderProfileTabs();}
+  renderCats();fillSettings();renderProfileTabs();renderStateWarnings();}
 function showView(settings){
   $("viewHome").classList.toggle("hidden",settings);
   $("viewSettings").classList.toggle("hidden",!settings);
@@ -428,44 +468,69 @@ function showView(settings){
   window.scrollTo({top:0,behavior:"smooth"});}
 $("navHome").onclick=()=>showView(false);
 $("navSettings").onclick=()=>showView(true);
+document.querySelectorAll("[name=mode]").forEach(r=>r.onchange=()=>{
+  if(result&&resultSnapshot&&currentInputs().mode!==resultSnapshot.mode)markStale("mode changed.");
+  else refreshStale();});
 const drop=$("drop"),fileInput=$("fileInput");
 drop.onclick=()=>fileInput.click();
 drop.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();fileInput.click();}};
 ["dragover","dragenter"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over");}));
 ["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over");}));
 drop.addEventListener("drop",e=>{const f=e.dataTransfer.files[0];if(f)uploadFile(f);});
-fileInput.onchange=()=>{if(fileInput.files[0])uploadFile(fileInput.files[0]);};
+fileInput.onchange=()=>{const f=fileInput.files[0];fileInput.value="";if(f)uploadFile(f);};
 $("pathInput").addEventListener("input",()=>{
-  if($("pathInput").value.trim()){uploadId=null;drop.classList.remove("ready");$("fileName").textContent="";}});
+  // Non-empty path overrides the upload; clearing it restores the upload.
+  if($("pathInput").value.trim()){
+    drop.classList.remove("ready");
+    if(uploadName)$("fileName").textContent="Path overrides uploaded file ("+uploadName+"). Clear the path to use it again.";
+  }else if(uploadId){
+    drop.classList.add("ready");
+    $("fileName").textContent="✓ "+uploadName+" ready to scan";
+  }
+  if(result&&resultSnapshot&&!inputsMatch(currentInputs(),resultSnapshot))markStale("input changed.");
+  else refreshStale();});
 async function uploadFile(f){
+  const seq=++uploadSeq;
+  uploading=true;$("scanBtn").disabled=true;
   drop.classList.remove("ready");
   $("fileName").textContent="Uploading "+f.name+" ("+(Math.round(f.size/1048576*10)/10)+" MB)…";
   try{const r=await fetch("/api/upload?filename="+encodeURIComponent(f.name),{method:"POST",body:f});
     const d=await r.json();if(!r.ok)throw new Error(d.error||r.status);
-    uploadId=d.upload_id;$("pathInput").value="";
+    if(seq!==uploadSeq)return;  // a newer upload superseded this one
+    uploadId=d.upload_id;uploadName=f.name;$("pathInput").value="";
     drop.classList.add("ready");$("fileName").textContent="✓ "+f.name+" ready to scan";
-  }catch(e){$("error").textContent="Upload failed: "+e.message;$("fileName").textContent="";}}
+    markStale("new file uploaded.");
+  }catch(e){if(seq===uploadSeq){uploadId=null;uploadName="";
+    drop.classList.remove("ready");
+    $("error").textContent="Upload failed: "+e.message;$("fileName").textContent="";}}
+  finally{if(seq===uploadSeq){uploading=false;if(!scanning)$("scanBtn").disabled=false;}}}
 function setScanning(on,label){
   scanning=on;$("scanBtn").disabled=on;
   $("scanBtn").textContent=on?"Scanning…":"Scan app";
   $("progressBar").classList.toggle("on",on);
   if(label!==undefined)$("progress").textContent=label;}
 $("scanBtn").onclick=async()=>{
-  if(scanning)return;
+  if(scanning||uploading)return;
   if(!uploadId&&!$("pathInput").value.trim()){
     $("error").textContent="Pick an APK file first, or enter a Windows path.";
     drop.focus();return;}
-  $("error").textContent="";result=null;$("resultsPanel").classList.add("hidden");
+  $("error").textContent="";result=null;resultSnapshot=null;
+  scanSnapshot=currentInputs();$("resultsPanel").classList.add("hidden");
   setScanning(true,"Starting scan…");
   const mode=document.querySelector("[name=mode]:checked").value;
   try{const d=await api("/api/scan",{method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({category,mode,upload_id:uploadId,path:$("pathInput").value})});
+    body:JSON.stringify({category,mode,upload_id:$("pathInput").value.trim()?null:uploadId,path:$("pathInput").value})});
     pollJob(d.job_id);
   }catch(e){setScanning(false,"");$("error").textContent=e.message;}};
 async function pollJob(id){for(;;){
   let j;try{j=await api("/api/job/"+id);}catch(e){setScanning(false,"");$("error").textContent=e.message;return;}
   $("progress").textContent=(j.log||[]).slice(-3).join("  •  ")||j.message||"Scanning…";
-  if(j.status==="done"){result=j.result;shownTier=depth;setScanning(false,"Scan complete.");
+  if(j.status==="done"){result=j.result;shownTier=depth;
+    resultSnapshot=scanSnapshot;
+    selectedSet=new Set((result.candidates||[]).filter(c=>c.action!=="census-only").map(c=>c.id));
+    clearStale();setScanning(false,"Scan complete.");
+    if(!inputsMatch(currentInputs(),scanSnapshot))
+      markStale("inputs changed while the scan was running.");
     renderResults();
     $("resultsPanel").scrollIntoView({behavior:"smooth",block:"start"});return;}
   if(j.status==="error"){setScanning(false,"");$("error").textContent=j.error||"Scan failed.";return;}
@@ -480,7 +545,7 @@ function listBox(title,items,mono){
   return `<div class="ev-box"><h5>${esc(title)}</h5><ul>`+
     items.slice(0,14).map(x=>`<li class="${mono?'mono':''}">${esc(x)}</li>`).join("")+
     (items.length>14?`<li>…and ${items.length-14} more</li>`:"")+"</ul></div>";}
-function candRow(c,extra=""){
+function candRow(c,extra="",selectable=true){
   const {cls,sig}=splitId(c);
   const emu=(result.emulator?.results||[]).find(r=>r.id===c.id);
   const anchors=(c.strings||[]).slice(0,6).map(s=>
@@ -493,13 +558,16 @@ function candRow(c,extra=""){
     listBox("Sink chain",c.chain_sink,true),
     listBox("Reject reasons",c.reject_reasons),
     listBox("Fingerprint",[
-      "matches: "+(c.fingerprint_matches??1),
+      "matches: "+((c.fingerprint_matches??1)>=2?"2+":(c.fingerprint_matches??1)),
       "merged hits: "+(c.merged_hits??1),
       "reachable: "+!!c.reachable+"  •  sink path: "+!!c.sink_reachable],true)
   ].join("");
-  return `<div class="cand t${c.tier||5}">
+  const tierNum=[1,2,3,4,5].includes(+c.tier)?+c.tier:5;
+  return `<div class="cand t${tierNum}">
    <div class="cand-top">
-    <input type="checkbox" class="sel" value="${esc(c.id)}" checked aria-label="Select candidate">
+    ${c.action==="census-only"
+      ?`<input type="checkbox" disabled title="Census only: no hook is generated, so this cannot be selected for export" aria-label="Census only, not selectable">`
+      :selectable?`<input type="checkbox" class="sel" value="${esc(c.id)}" ${selectedSet.has(c.id)?"checked":""} aria-label="Select candidate">`:""}
     <div class="cand-main">
       <div class="cand-class mono">${esc(cls)}</div>
       <div class="cand-method">${esc(c.name||"")}<span class="cand-sig mono"> ${esc(sig)}</span></div>
@@ -508,6 +576,7 @@ function candRow(c,extra=""){
    </div>
    <div class="badges">
      <span class="badge action">${esc(c.action||"unknown")}</span>
+     ${c.flip_index?`<span class="badge">flip ${esc(c.flip_index)}</span>`:""}
      <span class="badge">${esc(c.proof||"")}</span>
      ${c.known_hook?`<span class="badge good">known hook: ${esc(c.known_hook)}</span>`:""}
      ${c.sdk?`<span class="badge">${esc(c.sdk)}</span>`:""}
@@ -520,9 +589,14 @@ function candRow(c,extra=""){
    <details class="evidence"><summary>Evidence</summary><div class="ev-grid">${evBoxes}</div></details>
   </div>`;}
 function updateSelected(){
-  const n=document.querySelectorAll(".sel:checked").length;
-  const total=document.querySelectorAll(".sel").length;
-  $("selectedCount").textContent=total?n+" of "+total+" shown selected":"";}
+  const selectable=(result?.candidates||[]).filter(c=>c.action!=="census-only");
+  const total=selectable.length;
+  const n=selectable.filter(c=>selectedSet.has(c.id)).length;
+  $("selectedCount").textContent=total?n+" of "+total+" candidates selected":"";}
+function bindSelection(){
+  document.querySelectorAll(".sel").forEach(x=>x.onchange=()=>{
+    if(x.checked)selectedSet.add(x.value);else selectedSet.delete(x.value);
+    updateSelected();});}
 function renderResults(){if(!result)return;
   $("resultsPanel").classList.remove("hidden");
   $("resultTitle").textContent=(result.profile_label||"Results")+" — "+(result.app?.package||"unknown package");
@@ -541,8 +615,21 @@ function renderResults(){if(!result)return;
     :'<span class="chip">No known SDKs found</span>')
     +((result.warnings||[]).map(w=>`<span class="chip" style="color:var(--warn)">${esc(w)}</span>`).join(""));
   const emu=result.emulator||{};
+  const shots=[emu.baseline?.screenshot_path,
+    ...(emu.results||[]).flatMap(r=>[r?.screenshot_path,r?.confirm_screenshot_path])]
+    .filter(Boolean);
+  const shotWarnings=[emu.baseline?.screenshot_warning,
+    ...(emu.results||[]).flatMap(r=>[r?.screenshot_warning,r?.confirm_screenshot_warning])]
+    .filter(Boolean);
   $("emuLine").textContent="Emulator: "+(emu.status||"not-run")+(emu.reason?" — "+emu.reason:"")
-    +(emu.winner?"  •  Winner: "+emu.winner.id:"");
+    +(emu.device_serial?"  •  Device: "+emu.device_serial:"")
+    +(emu.winner?"  •  Winner: "+emu.winner.id+" (flip "+emu.winner.flip+")":"")
+    +((emu.skipped||[]).length?"  •  Skipped (no exported hook): "+emu.skipped.length:"")
+    +(emu.reset_error?"  •  ⚠ Flip reset failed: "+emu.reset_error:"")
+    +(shots.length?"  •  Screenshots: "+shots.length+" saved"+
+      (emu.screenshot_dir?" in "+emu.screenshot_dir:""):"")
+    +(shotWarnings.length?"  •  ⚠ Screenshot warning: "+shotWarnings[0]+
+      (shotWarnings.length>1?" (+"+(shotWarnings.length-1)+" more)":""):"");
   let html="";
   for(let t=1;t<=shownTier;t++){
     const cands=(result.candidates||[]).filter(c=>c.tier===t);
@@ -560,19 +647,25 @@ function renderResults(){if(!result)return;
   $("tiers").innerHTML=html;
   document.querySelectorAll("[data-sel-tier]").forEach(b=>b.onclick=()=>{
     const t=+b.dataset.selTier,on=b.dataset.on==="1";
-    const ids=new Set((result.candidates||[]).filter(c=>c.tier===t).map(c=>c.id));
-    document.querySelectorAll(".sel").forEach(x=>{if(ids.has(x.value))x.checked=on;});
+    (result.candidates||[]).filter(c=>c.tier===t&&c.action!=="census-only").forEach(c=>{
+      if(on)selectedSet.add(c.id);else selectedSet.delete(c.id);});
+    document.querySelectorAll(".sel").forEach(x=>{x.checked=selectedSet.has(x.value);});
     updateSelected();});
-  document.querySelectorAll(".sel").forEach(x=>x.onchange=updateSelected);
+  bindSelection();
   const more=$("showMore");
-  if(shownTier<5){
-    const next=(result.candidates||[]).filter(c=>c.tier===shownTier+1).length;
-    more.textContent="Show more — Tier "+(shownTier+1)+": "+
-      (result.tier_labels?.[shownTier+1]||"")+" ("+next+")";
+  let nextTier=0,nextCount=0;
+  for(let t=shownTier+1;t<=5;t++){
+    const n=(result.candidates||[]).filter(c=>c.tier===t).length;
+    if(n){nextTier=t;nextCount=n;break;}}
+  more.dataset.nextTier=nextTier;
+  if(nextTier){
+    more.textContent="Show more — Tier "+nextTier+": "+
+      (result.tier_labels?.[nextTier]||"")+" ("+nextCount+")";
     more.classList.remove("hidden");
   }else more.classList.add("hidden");
   renderRejected();updateSelected();}
-$("showMore").onclick=()=>{shownTier=Math.min(5,shownTier+1);renderResults();};
+$("showMore").onclick=e=>{const t=+e.currentTarget.dataset.nextTier;
+  if(t)shownTier=t;renderResults();};
 $("showRejected").onchange=renderRejected;
 function renderRejected(){const box=$("rejectedBox");
   if(!$("showRejected").checked||!result){box.classList.add("hidden");box.innerHTML="";return;}
@@ -584,18 +677,41 @@ function renderRejected(){const box=$("rejectedBox");
     (result.rejected||[]).length+'</span></div><div class="chips">'+byReason+"</div>"
     +((result.rejected||[]).length
       ?(result.rejected||[]).map(c=>candRow(c,
-        ` <button class="link-btn" data-resurrect="${esc(c.id)}">Resurrect to Maybe</button>`)).join("")
+        ` <button class="link-btn" data-resurrect="${esc(c.id)}">${c.action==="census-only"?"Resurrect (census only)":"Resurrect to Maybe"}</button>`,false)).join("")
       :'<div class="empty">No rejected rows stored.</div>')+"</div>";
   box.querySelectorAll("[data-resurrect]").forEach(b=>b.onclick=()=>{
     const c=result.rejected.find(x=>x.id===b.dataset.resurrect);if(!c)return;
     result.rejected=result.rejected.filter(x=>x.id!==c.id);
-    c.tier=3;c.reject_reasons=[];c.proof="maybe";result.candidates.push(c);
+    const census=c.action==="census-only";
+    const validFlip=f=>Number.isInteger(f)&&f>=1&&f<=2147483647;
+    const existingFlips=new Set([...result.candidates,...result.rejected]
+      .map(x=>x.flip_index).filter(validFlip));
+    const maxFlip=Math.max(0,...existingFlips);
+    let flipCeiling=false;
+    if(census)c.flip_index=null;
+    else if(!validFlip(c.flip_index)||existingFlips.has(c.flip_index)){
+      if(maxFlip>=2147483647){c.flip_index=null;flipCeiling=true;}
+      else c.flip_index=maxFlip+1;}
+    (c.reject_reasons||[]).forEach(r=>{
+      if(result.rejected_by_reason&&result.rejected_by_reason[r]>0)
+        result.rejected_by_reason[r]--;});
+    if(result.funnel){result.funnel.candidates=(result.funnel.candidates||0)+1;
+      result.funnel.rejected=Math.max(0,(result.funnel.rejected||0)-1);}
+    c.reject_reasons=[];result.candidates.push(c);
+    if(census){c.tier=5;selectedSet.delete(c.id);if(shownTier<5)shownTier=5;}
+    else{c.tier=3;c.proof="maybe";
+      if(flipCeiling){selectedSet.delete(c.id);
+        $("error").textContent="Resurrected without a flip index: existing flips are at the 2147483647 ceiling, so this candidate cannot be exported or flip-tested. Rescan to renumber.";}
+      else selectedSet.add(c.id);
+      if(shownTier<3)shownTier=3;}
     result.candidates.sort((a,b)=>(b.score||0)-(a.score||0));
-    if(shownTier<3)shownTier=3;renderResults();});
-  box.querySelectorAll(".sel").forEach(x=>x.onchange=updateSelected);
+    renderResults();});
+  bindSelection();
   updateSelected();}
-function selectedIds(){return [...document.querySelectorAll(".sel:checked")].map(x=>x.value);}
+function selectedIds(){return (result?.candidates||[])
+  .filter(c=>c.action!=="census-only"&&selectedSet.has(c.id)).map(c=>c.id);}
 async function download(path,filename,btn){
+  if(resultsStale)throw new Error("Results are stale. Rescan before exporting.");
   if(btn)btn.disabled=true;
   try{
     const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},
@@ -604,24 +720,40 @@ async function download(path,filename,btn){
     const blob=await r.blob();const a=document.createElement("a");
     a.href=URL.createObjectURL(blob);a.download=filename;a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-  }finally{if(btn)btn.disabled=false;}}
+  }finally{if(btn)btn.disabled=resultsStale;}}
 $("exportReport").onclick=e=>download("/api/export/report","hookfinder-report.html",e.currentTarget).catch(err=>$("error").textContent=err.message);
 $("exportJson").onclick=e=>download("/api/export/json","hookfinder-result.json",e.currentTarget).catch(err=>$("error").textContent=err.message);
-$("exportPatch").onclick=e=>download("/api/export/patch","hookfinder-patch.zip",e.currentTarget).catch(err=>$("error").textContent=err.message);
-$("testEmu").onclick=async e=>{const btn=e.currentTarget;btn.disabled=true;
+$("exportPatch").onclick=e=>{
+  if(resultsStale){$("error").textContent="Results are stale. Rescan before exporting.";return;}
+  if(selectedIds().length===0){$("error").textContent="Select at least one candidate before exporting a patch.";return;}
+  download("/api/export/patch","hookfinder-patch.zip",e.currentTarget)
+    .catch(err=>$("error").textContent=err.message);};
+$("testEmu").onclick=async e=>{const btn=e.currentTarget;
+  if(resultsStale){$("error").textContent="Results are stale. Rescan before emulator testing.";return;}
+  const sel=new Set(selectedIds());
+  if(sel.size===0){$("error").textContent="Select at least one candidate before emulator testing.";return;}
+  btn.disabled=true;
   $("emuLine").textContent="Emulator: running flip tests…";
-  try{const d=await api("/api/emulator/test",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({result})});
+  // Send only selected candidates so duplicate-flip detection scope
+  // matches patch export (selected subset) exactly; sending the full
+  // result would let an unselected duplicate block a selected hook
+  // on one side but not the other.
+  const testResult={...result,candidates:(result.candidates||[]).filter(c=>sel.has(c.id))};
+  try{const d=await api("/api/emulator/test",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({result:testResult})});
     result.emulator=d.emulator;renderResults();
   }catch(err){$("error").textContent=err.message;}
-  finally{btn.disabled=false;}};
+  finally{btn.disabled=resultsStale;}};
 // Settings
+function strippedNote(d){const k=(d&&d.stripped_keys)||[];
+  return k.length?" Stripped unknown keys: "+k.join(", ")+".":"";}
 function fillSettings(){const s=state.settings;
   $("setMode").value=s.mode;$("setDepth").value=s.depth;
   $("setThresholds").value=[s.thresholds.tier1,s.thresholds.tier2,s.thresholds.tier3,s.thresholds.tier4].join(",");
   $("setWeights").value=JSON.stringify(s.weights,null,2);
   $("setAdb").value=s.emulator.adb_path||"";$("setAvd").value=s.emulator.avd_name||"";
   $("setWait").value=s.emulator.wait_seconds;$("setMaxTier").value=s.emulator.max_tier;
-  $("setPackage").value=s.emulator.package||"";
+  $("setPackage").value=s.emulator.package||"";$("setSerial").value=s.emulator.serial||"";
+  $("setOutputDir").value=s.emulator.output_dir||"";
   $("setHeadless").checked=!!s.emulator.headless;$("setAutoAdvance").checked=!!s.emulator.auto_advance;
   $("setScreenshots").checked=!!s.emulator.screenshots;}
 $("saveSettings").onclick=async()=>{try{
@@ -633,53 +765,91 @@ $("saveSettings").onclick=async()=>{try{
   s.weights=JSON.parse($("setWeights").value);
   Object.assign(s.emulator,{adb_path:$("setAdb").value,avd_name:$("setAvd").value,
     wait_seconds:+$("setWait").value,max_tier:+$("setMaxTier").value,package:$("setPackage").value,
+    serial:$("setSerial").value.trim(),output_dir:$("setOutputDir").value.trim(),
     headless:$("setHeadless").checked,auto_advance:$("setAutoAdvance").checked,screenshots:$("setScreenshots").checked});
   const d=await api("/api/settings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({settings:s})});
-  state.settings=d.settings;depth=d.settings.depth||depth;renderCats();
-  $("settingsMsg").style.color="var(--good)";$("settingsMsg").textContent="✓ Settings saved.";
+  state.settings=d.settings;depth=d.settings.depth||depth;shownTier=depth;
+  fillSettings();  // form must match persisted settings (stripped keys gone)
+  const modeRadio=document.querySelector(`[name=mode][value="${d.settings.mode||'results'}"]`);
+  if(modeRadio)modeRadio.checked=true;
+  configVersion++;renderCats();markStale("settings changed.");
+  if(result)renderResults();
+  refreshStateWarnings();
+  $("settingsMsg").style.color="var(--good)";$("settingsMsg").textContent="✓ Settings saved."+strippedNote(d);
 }catch(e){$("settingsMsg").style.color="var(--bad)";$("settingsMsg").textContent="Error: "+e.message;}};
 let profileId="ads";
 function renderProfileTabs(){$("profileTabs").innerHTML=state.profile_ids.map(id=>
-  `<button class="${id===profileId?'active':''}" data-prof="${id}">${esc(state.profiles[id].label)}</button>`).join("");
+  `<button class="${id===profileId?'active':''}" data-prof="${esc(id)}">${esc(state.profiles[id].label)}</button>`).join("");
   document.querySelectorAll("[data-prof]").forEach(b=>b.onclick=()=>{profileId=b.dataset.prof;renderProfileTabs();});
   fillProfile();}
 function lines(id){return $(id).value.split("\n").map(x=>x.trim()).filter(Boolean);}
+function sinkRuleNames(s){const out=[];
+  [s.name_in,s.names,s.sink_names,s.name].forEach(v=>{
+    (Array.isArray(v)?v:(v?[v]:[])).forEach(n=>{if(!out.includes(n))out.push(n);});});
+  return out;}
 function fillProfile(){const p=state.profiles[profileId];if(!p)return;
   $("pLabel").value=p.label;$("pDesc").value=p.description||"";
   $("pKeywords").value=(p.keywords||[]).join("\n");
   $("pExcludes").value=(p.excludes||[]).join("\n");
   $("pSdks").value=Object.entries(p.sdk_prefixes||{}).map(([k,v])=>k+" = "+v).join("\n");
-  $("pSinks").value=(p.sinks||[]).flatMap(s=>s.name_in||(s.name?[s.name]:[])).join("\n");
+  $("pSinks").value=[...new Set((p.sinks||[])
+    .filter(s=>!s.class&&!s.class_prefix)
+    .flatMap(s=>sinkRuleNames(s)))].join("\n");
   $("pHooks").value=JSON.stringify(p.known_hooks||[],null,2);
   $("pLocations").value=Object.entries(p.locations||{}).filter(([,v])=>v).map(([k])=>k).join(",");
   $("pRaw").value=JSON.stringify(p,null,2);}
 function collectProfile(){const p=JSON.parse(JSON.stringify(state.profiles[profileId]));
   p.label=$("pLabel").value;p.description=$("pDesc").value;
   p.keywords=lines("pKeywords");p.excludes=lines("pExcludes");
-  p.sdk_prefixes={};lines("pSdks").forEach(l=>{const i=l.indexOf("=");if(i>0)p.sdk_prefixes[l.slice(0,i).trim()]=l.slice(i+1).trim();});
-  p.sinks=(state.profiles[profileId].sinks||[]).filter(s=>s.class||s.class_prefix).concat([{name_in:lines("pSinks")}]);
+  p.sdk_prefixes={};const badSdk=[];
+  lines("pSdks").forEach(l=>{const i=l.indexOf("=");
+    const name=i>0?l.slice(0,i).trim():"",prefix=i>0?l.slice(i+1).trim():"";
+    if(name&&prefix)p.sdk_prefixes[name]=prefix;else badSdk.push(l);});
+  if(badSdk.length)throw new Error("SDK prefix lines need Name = Lprefix/ form: "+badSdk.join("; "));
+  const sinkNames=[...new Set(lines("pSinks"))];
+  const origSinks=state.profiles[profileId].sinks||[];
+  const classSinks=origSinks.filter(s=>s.class||s.class_prefix);
+  const genericSinks=origSinks.filter(s=>!s.class&&!s.class_prefix);
+  const claimed=new Set();const keptGeneric=[];
+  genericSinks.forEach(rule=>{
+    const ruleNames=sinkRuleNames(rule);
+    const kept=ruleNames.filter(n=>sinkNames.includes(n)&&!claimed.has(n));
+    kept.forEach(n=>claimed.add(n));
+    if(kept.length){const copy=JSON.parse(JSON.stringify(rule));
+      // Canonical write: union of all name keys goes back as name_in
+      // only, so no names stay hidden under names/sink_names/name.
+      delete copy.names;delete copy.sink_names;delete copy.name;
+      copy.name_in=kept;keptGeneric.push(copy);}});
+  const newNames=sinkNames.filter(n=>!claimed.has(n));
+  p.sinks=classSinks.concat(keptGeneric,newNames.length?[{name_in:newNames}]:[]);
   p.known_hooks=JSON.parse($("pHooks").value||"[]");
-  p.locations={};$("pLocations").value.split(",").map(x=>x.trim()).filter(Boolean).forEach(k=>p.locations[k]=true);
+  p.locations={};Object.keys(state.profiles[profileId].locations||{})
+    .forEach(k=>p.locations[k]=false);
+  $("pLocations").value.split(",").map(x=>x.trim()).filter(Boolean)
+    .forEach(k=>p.locations[k]=true);
   return p;}
 async function saveProfile(p){const d=await api("/api/profile/"+profileId,{method:"POST",
   headers:{"Content-Type":"application/json"},body:JSON.stringify({profile:p})});
-  state.profiles[profileId]=d.profile;renderProfileTabs();renderCats();
-  $("profileMsg").style.color="var(--good)";$("profileMsg").textContent="✓ Saved "+profileId+" profile.";}
-$("saveProfile").onclick=()=>{try{saveProfile(collectProfile());}
+  state.profiles[profileId]=d.profile;configVersion++;renderProfileTabs();renderCats();
+  markStale("profile changed.");refreshStateWarnings();
+  $("profileMsg").style.color="var(--good)";$("profileMsg").textContent="✓ Saved "+profileId+" profile."+strippedNote(d);}
+$("saveProfile").onclick=async()=>{try{await saveProfile(collectProfile());}
   catch(e){$("profileMsg").style.color="var(--bad)";$("profileMsg").textContent="Error: "+e.message;}};
-$("saveRaw").onclick=()=>{try{saveProfile(JSON.parse($("pRaw").value));}
+$("saveRaw").onclick=async()=>{try{await saveProfile(JSON.parse($("pRaw").value));}
   catch(e){$("profileMsg").style.color="var(--bad)";$("profileMsg").textContent="Error: "+e.message;}};
 $("resetProfile").onclick=async()=>{try{const d=await api("/api/profile/"+profileId+"/reset",{method:"POST",
   headers:{"Content-Type":"application/json"},body:"{}"});
-  state.profiles[profileId]=d.profile;renderProfileTabs();
-  $("profileMsg").style.color="var(--good)";$("profileMsg").textContent="✓ Reset "+profileId+" to default.";
+  state.profiles[profileId]=d.profile;configVersion++;renderProfileTabs();markStale("profile reset.");refreshStateWarnings();
+  $("profileMsg").style.color="var(--good)";$("profileMsg").textContent="✓ Reset "+profileId+" to default."+strippedNote(d);
 }catch(e){$("profileMsg").style.color="var(--bad)";$("profileMsg").textContent="Error: "+e.message;}};
 $("exportProfile").onclick=()=>{window.location="/api/profile/"+profileId+"/export";};
-$("importProfile").onchange=async()=>{const f=$("importProfile").files[0];if(!f)return;
+$("importProfile").onchange=async()=>{const input=$("importProfile");
+  const f=input.files[0];input.value="";if(!f)return;
   try{const p=JSON.parse(await f.text());
     const d=await api("/api/profile/import",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({profile:p})});
-    state.profiles[d.profile.id]=d.profile;profileId=d.profile.id;renderProfileTabs();
-    $("profileMsg").style.color="var(--good)";$("profileMsg").textContent="✓ Imported "+profileId+".";
+    state.profiles[d.profile.id]=d.profile;profileId=d.profile.id;configVersion++;renderProfileTabs();
+    markStale("profile imported.");refreshStateWarnings();
+    $("profileMsg").style.color="var(--good)";$("profileMsg").textContent="✓ Imported "+profileId+"."+strippedNote(d);
   }catch(e){$("profileMsg").style.color="var(--bad)";$("profileMsg").textContent="Error: "+e.message;}};
 loadState().catch(e=>{$("error").textContent=e.message;});
 </script></body></html>

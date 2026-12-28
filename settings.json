@@ -35,7 +35,9 @@
     "max_tier": 3,
     "screenshots": true,
     "auto_advance": true,
-    "package": ""
+    "package": "",
+    "serial": "",
+    "output_dir": ""
   },
   "scan": {
     "rejected_cap": 500,

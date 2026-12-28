@@ -48,13 +48,13 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(j["status"], "done", j.get("error"))
         result = j["result"]
         self.assertTrue(result["candidates"])
-        code, body = self.req("/api/export/patch", {"result": result, "selected": []})
+        code, body = self.req("/api/export/patch", {"result": result, "selected": [result["candidates"][0]["id"]]})
         with zipfile.ZipFile(io.BytesIO(body)) as z:
             names = z.namelist()
             kt = z.read("HookFinderPatch.kt").decode()
         self.assertIn("Flip.java", names)
         self.assertIn("addInstructions", kt)
-        code, body = self.req("/api/export/report", {"result": result, "selected": []})
+        code, body = self.req("/api/export/report", {"result": result})
         self.assertIn(b"HookFinder report", body)
 
 if __name__ == "__main__": unittest.main()
