@@ -3,138 +3,431 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HookFinder</title>
 <style>
-:root{--bg:#0b0e14;--panel:#131824;--panel2:#1a2130;--text:#e8ecf4;--muted:#9aa7bd;--accent:#4da3ff;--good:#3fb96f;--warn:#e0a83c;--bad:#e05555;--border:#2a3448}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,Segoe UI,Roboto,sans-serif}
-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
-h1{font-size:22px;margin:0}h2{font-size:17px}main{max-width:1100px;margin:0 auto;padding:18px}
-.panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px}
-#drop{border:2px dashed var(--border);border-radius:12px;padding:28px;text-align:center;color:var(--muted);cursor:pointer}
-#drop.over{border-color:var(--accent);color:var(--text)}
-input[type=text],textarea,select{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px;width:100%}
-textarea{min-height:90px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
-button{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:10px 14px;cursor:pointer;font-size:15px}
-button:hover{border-color:var(--accent)}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-button.primary{background:var(--accent);color:#04101f;font-weight:700;border-color:var(--accent)}
-button.cat.active{background:var(--accent);color:#04101f;font-weight:700}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.grow{flex:1}
-label{color:var(--muted);font-size:14px}
-.funnel{display:flex;gap:10px;flex-wrap:wrap}.stat{background:var(--panel2);border-radius:10px;padding:10px 14px;min-width:110px}
-.stat b{font-size:20px;display:block}.stat span{color:var(--muted);font-size:13px}
-.tier{margin-top:18px}.tier h2{margin:6px 0}
-.cand{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:12px;margin:8px 0}
-.cand code{word-break:break-all;font-size:13px}
-.badge{display:inline-block;padding:2px 8px;border-radius:99px;background:#24314a;font-size:12px;margin-right:6px}
-.badge.good{background:#173d27}.badge.warn{background:#453410}.badge.bad{background:#4a1d1d}
-.muted{color:var(--muted);font-size:14px}.err{color:var(--bad);white-space:pre-wrap}
-details{margin-top:8px}summary{cursor:pointer;color:var(--accent)}
-pre{white-space:pre-wrap;word-break:break-word;background:#0d1119;padding:10px;border-radius:8px;font-size:12px;max-height:320px;overflow:auto}
-.hidden{display:none}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media(max-width:720px){.grid{grid-template-columns:1fr}button{padding:12px}}
+:root{
+  --bg:#05070c;--bg2:#090d16;--panel:#0e1422;--panel2:#131b2e;--panel3:#182238;
+  --text:#eef2fb;--muted:#98a5bd;--faint:#68758f;--border:#22304d;--border2:#2e4066;
+  --accent:#38b6ff;--accent2:#7c5cff;--good:#34d399;--warn:#fbbf24;--bad:#fb7185;
+  --t1:#34d399;--t2:#38b6ff;--t3:#fbbf24;--t4:#fb923c;--t5:#94a3b8;
+  --radius:16px;--shadow:0 18px 50px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:
+  radial-gradient(900px 420px at 15% -10%,rgba(56,182,255,.16),transparent 60%),
+  radial-gradient(800px 400px at 90% -10%,rgba(124,92,255,.14),transparent 60%),
+  linear-gradient(var(--bg),var(--bg2));
+  color:var(--text);font-family:system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  min-height:100vh;-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+header{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);
+  background:rgba(5,7,12,.82);border-bottom:1px solid var(--border)}
+.header-in{max-width:1180px;margin:0 auto;padding:12px 20px;display:flex;
+  justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));color:#04101f;
+  box-shadow:0 8px 24px rgba(56,182,255,.35)}
+.logo svg{width:26px;height:26px}
+.brand h1{font-size:21px;margin:0;letter-spacing:.2px}
+.brand p{margin:1px 0 0;color:var(--muted);font-size:12.5px}
+nav{display:flex;background:var(--panel);border:1px solid var(--border);
+  border-radius:999px;padding:4px;gap:4px}
+nav button{border:0;background:transparent;color:var(--muted);padding:8px 18px;
+  border-radius:999px;cursor:pointer;font-size:14.5px;font-weight:600}
+nav button.active{background:var(--panel3);color:var(--text);
+  box-shadow:inset 0 0 0 1px var(--border2)}
+main{max-width:1180px;margin:0 auto;padding:26px 20px 70px}
+.hero{margin:6px 0 22px}
+.hero h2{font-size:clamp(28px,4.5vw,42px);line-height:1.08;margin:0 0 10px;letter-spacing:-.5px}
+.hero h2 .grad{background:linear-gradient(90deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--muted);font-size:16px;max-width:760px;margin:0 0 14px;line-height:1.55}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{font-size:12.5px;color:var(--muted);border:1px solid var(--border);
+  background:rgba(19,27,46,.7);padding:5px 11px;border-radius:999px}
+.pill b{color:var(--text);font-weight:650}
+.panel{background:linear-gradient(180deg,var(--panel2),var(--panel));
+  border:1px solid var(--border);border-radius:var(--radius);
+  padding:20px;margin-bottom:16px;box-shadow:var(--shadow)}
+.step-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.step-num{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));color:#04101f;
+  font-weight:800;font-size:15px}
+.step-head h3{margin:0;font-size:18px}
+.step-head p{margin:2px 0 0;color:var(--muted);font-size:13.5px}
+#drop{border:2px dashed var(--border2);border-radius:14px;padding:34px 20px;
+  text-align:center;color:var(--muted);cursor:pointer;transition:.15s;background:rgba(5,7,12,.35)}
+#drop:hover,#drop.over{border-color:var(--accent);color:var(--text);
+  background:rgba(56,182,255,.07)}
+#drop.ready{border-style:solid;border-color:var(--good);color:var(--text)}
+#drop svg{width:44px;height:44px;color:var(--accent);margin-bottom:8px}
+#drop .big{font-size:17px;font-weight:650;color:var(--text)}
+#fileName{margin-top:8px;font-size:13.5px;color:var(--good);font-weight:600;word-break:break-all}
+.or{display:flex;align-items:center;gap:12px;color:var(--faint);font-size:12.5px;margin:16px 0 10px}
+.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--border)}
+input[type=text],textarea,select{background:#0a0f1c;color:var(--text);
+  border:1px solid var(--border);border-radius:10px;padding:11px 12px;width:100%;font-size:14.5px}
+input[type=text]:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+textarea{min-height:96px;font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.45}
+.mono{font-family:ui-monospace,Consolas,monospace}
+.cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:10px}
+button.cat{text-align:left;background:#0a0f1c;border:1px solid var(--border);
+  border-radius:14px;padding:14px;cursor:pointer;color:var(--text);transition:.15s;width:100%}
+button.cat:hover{border-color:var(--border2);transform:translateY(-1px)}
+button.cat.active{border-color:var(--accent);background:linear-gradient(180deg,rgba(56,182,255,.16),rgba(124,92,255,.10));
+  box-shadow:0 0 0 1px var(--accent),0 10px 26px rgba(56,182,255,.15)}
+button.cat svg{width:24px;height:24px;color:var(--accent);margin-bottom:8px}
+button.cat .cat-label{display:block;font-weight:700;font-size:15px;margin-bottom:3px}
+button.cat .cat-desc{display:block;color:var(--muted);font-size:12.5px;line-height:1.4}
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.mode-card{display:flex;gap:12px;align-items:flex-start;background:#0a0f1c;
+  border:1px solid var(--border);border-radius:14px;padding:15px;cursor:pointer;transition:.15s}
+.mode-card:hover{border-color:var(--border2)}
+.mode-card:has(input:checked){border-color:var(--accent);
+  background:linear-gradient(180deg,rgba(56,182,255,.14),rgba(124,92,255,.08));
+  box-shadow:0 0 0 1px var(--accent)}
+.mode-card input{margin-top:3px;accent-color:var(--accent);width:17px;height:17px;flex:none}
+.mode-card b{display:block;font-size:15px;margin-bottom:3px}
+.mode-card span{color:var(--muted);font-size:13px;line-height:1.45}
+.mode-card .tag{margin-left:auto;flex:none;font-size:11px;font-weight:700;letter-spacing:.4px;
+  color:#04101f;background:var(--good);border-radius:999px;padding:3px 8px}
+.field-label{font-size:13px;font-weight:650;color:var(--muted);margin:0 0 8px;
+  text-transform:uppercase;letter-spacing:.6px}
+.segmented{display:flex;flex-wrap:wrap;gap:6px;background:#0a0f1c;border:1px solid var(--border);
+  border-radius:12px;padding:5px}
+.segmented label{flex:1;min-width:120px;text-align:center}
+.segmented input{position:absolute;opacity:0;pointer-events:none}
+.segmented span{display:block;padding:9px 8px;border-radius:8px;color:var(--muted);
+  font-size:13.5px;font-weight:600;cursor:pointer;transition:.12s}
+.segmented label:hover span{color:var(--text)}
+.segmented input:checked+span{background:var(--panel3);color:var(--text);
+  box-shadow:inset 0 0 0 1px var(--border2)}
+.scan-row{display:flex;gap:14px;align-items:center;margin-top:18px;flex-wrap:wrap}
+button{font-family:inherit}
+button.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;
+  border:0;border-radius:12px;padding:14px 34px;cursor:pointer;font-size:16.5px;font-weight:800;
+  box-shadow:0 12px 30px rgba(56,182,255,.30);transition:.15s}
+button.primary:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 16px 36px rgba(56,182,255,.38)}
+button.primary:disabled{opacity:.55;cursor:wait;transform:none}
+button.btn{background:var(--panel3);color:var(--text);border:1px solid var(--border2);
+  border-radius:10px;padding:10px 15px;cursor:pointer;font-size:14px;font-weight:600}
+button.btn:hover{border-color:var(--accent)}
+button.btn:disabled{opacity:.5;cursor:wait}
+.progress-wrap{flex:1;min-width:220px}
+.progress-bar{height:8px;border-radius:99px;background:#0a0f1c;border:1px solid var(--border);
+  overflow:hidden;display:none}
+.progress-bar.on{display:block}
+.progress-fill{height:100%;width:35%;border-radius:99px;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+  animation:slide 1.15s ease-in-out infinite alternate}
+@keyframes slide{from{margin-left:0}to{margin-left:65%}}
+#progress{color:var(--muted);font-size:13.5px;margin-top:7px;min-height:18px}
+.err{color:var(--bad);white-space:pre-wrap;font-size:14px;margin-top:8px}
+.muted{color:var(--muted);font-size:14px;line-height:1.55}
+.hidden{display:none!important}
+.results-head{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:flex-start}
+.results-head h3{margin:0;font-size:21px}
+.results-head p{margin:4px 0 0;color:var(--muted);font-size:13.5px}
+.funnel{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;margin:16px 0 6px}
+.stat{background:#0a0f1c;border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+.stat b{font-size:23px;display:block;letter-spacing:-.4px}
+.stat span{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+.stat .bar{height:5px;border-radius:99px;background:var(--panel3);margin-top:9px;overflow:hidden}
+.stat .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+.chip{font-size:12.5px;background:var(--panel3);border:1px solid var(--border2);
+  padding:4px 10px;border-radius:999px}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:14px 0 4px;
+  padding:12px;background:#0a0f1c;border:1px solid var(--border);border-radius:12px}
+.toolbar .spacer{flex:1}
+.check{display:inline-flex;gap:8px;align-items:center;color:var(--muted);font-size:14px;cursor:pointer}
+.check input{accent-color:var(--accent);width:16px;height:16px}
+.tier{margin-top:22px}
+.tier-head{display:flex;align-items:center;gap:11px;flex-wrap:wrap;margin-bottom:10px}
+.tier-dot{width:13px;height:13px;border-radius:50%;flex:none}
+.tier-head h4{margin:0;font-size:17px}
+.tier-count{color:var(--muted);font-size:13px;background:var(--panel3);
+  border:1px solid var(--border);border-radius:999px;padding:2px 10px}
+.tier-head .spacer{flex:1}
+.link-btn{background:none;border:0;color:var(--accent);cursor:pointer;font-size:13px;font-weight:600;padding:4px}
+.cand{background:#0a0f1c;border:1px solid var(--border);border-left:4px solid var(--border2);
+  border-radius:13px;padding:14px 16px;margin:9px 0;transition:.12s}
+.cand:hover{border-color:var(--border2)}
+.cand.t1{border-left-color:var(--t1)}.cand.t2{border-left-color:var(--t2)}
+.cand.t3{border-left-color:var(--t3)}.cand.t4{border-left-color:var(--t4)}
+.cand.t5{border-left-color:var(--t5)}
+.cand-top{display:flex;gap:12px;align-items:flex-start}
+.cand input.sel{width:19px;height:19px;accent-color:var(--accent);flex:none;margin-top:2px;cursor:pointer}
+.cand-main{flex:1;min-width:0}
+.cand-class{color:var(--faint);font-size:12.5px;word-break:break-all}
+.cand-method{font-size:16.5px;font-weight:750;word-break:break-all;line-height:1.3}
+.cand-sig{color:var(--muted);font-size:12.5px;word-break:break-all;margin-top:1px}
+.score{flex:none;text-align:center;background:var(--panel3);border:1px solid var(--border2);
+  border-radius:11px;padding:7px 12px;min-width:64px}
+.score b{font-size:19px;display:block;line-height:1}
+.score span{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0 31px}
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;background:var(--panel3);
+  border:1px solid var(--border);font-size:12px;font-weight:600}
+.badge.good{background:rgba(52,211,153,.14);border-color:rgba(52,211,153,.45);color:#6ee7b7}
+.badge.warn{background:rgba(251,191,36,.12);border-color:rgba(251,191,36,.45);color:#fcd34d}
+.badge.bad{background:rgba(251,113,133,.12);border-color:rgba(251,113,133,.45);color:#fda4af}
+.badge.action{background:rgba(56,182,255,.13);border-color:rgba(56,182,255,.45);color:#7dd3fc}
+.cand-note{margin:9px 0 0 31px;color:var(--muted);font-size:13.5px;line-height:1.5}
+.anchors{margin:8px 0 0 31px;display:flex;gap:6px;flex-wrap:wrap}
+.anchor{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:#a5b4fc;
+  background:rgba(124,92,255,.12);border:1px solid rgba(124,92,255,.35);
+  padding:3px 8px;border-radius:7px;word-break:break-all}
+details.evidence{margin:10px 0 0 31px}
+details.evidence summary{cursor:pointer;color:var(--accent);font-size:13.5px;font-weight:650}
+.ev-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.ev-box{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:11px 13px}
+.ev-box h5{margin:0 0 7px;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+.ev-box ul{margin:0;padding-left:17px;color:var(--muted);font-size:13px;line-height:1.55}
+.ev-box .mono{font-size:12px;word-break:break-all}
+#showMore{width:100%;margin-top:18px;padding:15px;font-size:15.5px}
+.empty{border:1px dashed var(--border2);border-radius:12px;padding:20px;text-align:center;color:var(--muted)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid label,.stack label{display:block;color:var(--muted);font-size:13.5px;font-weight:600}
+.grid label input,.grid label select,.grid label textarea,
+.stack label input,.stack label textarea{margin-top:6px;font-weight:400}
+.stack{display:grid;gap:14px}
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:14px;
+  background:#0a0f1c;border:1px solid var(--border);border-radius:12px;padding:13px 15px}
+.switch-row b{font-size:14.5px;display:block}
+.switch-row span{color:var(--muted);font-size:12.5px}
+.switch{position:relative;width:50px;height:28px;flex:none}
+.switch input{opacity:0;width:0;height:0;position:absolute}
+.switch i{position:absolute;inset:0;background:var(--panel3);border:1px solid var(--border2);
+  border-radius:999px;transition:.15s;cursor:pointer}
+.switch i::after{content:"";position:absolute;width:21px;height:21px;border-radius:50%;
+  background:#cbd5e1;top:2.5px;left:3px;transition:.15s}
+.switch input:checked+i{background:var(--accent);border-color:var(--accent)}
+.switch input:checked+i::after{transform:translateX(22px);background:#fff}
+.profile-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.profile-tabs button{background:#0a0f1c;border:1px solid var(--border);color:var(--muted);
+  border-radius:999px;padding:8px 16px;cursor:pointer;font-weight:650;font-size:14px}
+.profile-tabs button.active{color:var(--text);border-color:var(--accent);
+  background:rgba(56,182,255,.13);box-shadow:0 0 0 1px var(--accent)}
+.msg{font-size:13.5px;margin-top:10px;color:var(--good);min-height:18px}
+footer{max-width:1180px;margin:0 auto;padding:0 20px 34px;color:var(--faint);font-size:12.5px}
+@media(max-width:760px){
+  main{padding:18px 13px 50px}.panel{padding:16px}
+  .mode-grid,.grid,.ev-grid{grid-template-columns:1fr}
+  .badges,.cand-note,.anchors,details.evidence{margin-left:0}
+  button.primary{width:100%}
+  .brand p{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
-<header><h1>HookFinder</h1><div class="row">
-<button id="navHome">Scan</button><button id="navSettings">Settings</button></div></header>
+<header><div class="header-in">
+  <div class="brand">
+    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></div>
+    <div><h1>HookFinder</h1><p>Find the method. Flip it. Prove it.</p></div>
+  </div>
+  <nav>
+    <button id="navHome" class="active">Scan</button>
+    <button id="navSettings">Settings</button>
+  </nav>
+</div></header>
 <main>
 <section id="viewHome">
- <div class="panel">
-  <div id="drop" tabindex="0">Drop APK / XAPK / APKM here, or click to pick a file
-    <div id="fileName" class="muted"></div></div>
-  <input type="file" id="fileInput" class="hidden" accept=".apk,.xapk,.apkm,.zip">
-  <p class="muted">…or enter a Windows path (APK file or jadx export folder):</p>
-  <input type="text" id="pathInput" placeholder="C:\Users\you\Downloads\app.apk  or  C:\jadx-out">
- </div>
- <div class="panel">
-  <h2>What are you hunting?</h2>
-  <div class="row" id="cats"></div>
-  <h2>Mode</h2>
-  <div class="row" role="radiogroup" aria-label="Mode">
-    <label><input type="radio" name="mode" value="results" checked> Results only</label>
-    <label><input type="radio" name="mode" value="emulator"> Results + emulator test</label>
+  <div class="hero">
+    <h2>Scan the whole app.<br>Keep only the <span class="grad">real hooks.</span></h2>
+    <p>Drop in an APK, pick what you're hunting, and HookFinder funnels thousands of keyword hits down to tiered candidates with evidence for every keep and every reject.</p>
+    <div class="pills">
+      <span class="pill"><b>Rust core</b> scanner</span>
+      <span class="pill"><b>Deterministic</b> no AI guessing</span>
+      <span class="pill"><b>Results only</b> by default</span>
+      <span class="pill"><b>Local</b> nothing leaves this PC</span>
+    </div>
   </div>
-  <h2>Show depth</h2>
-  <div class="row" id="depthRow"></div>
-  <p><button class="primary" id="scanBtn">Scan</button></p>
-  <div id="progress" class="muted"></div><div id="error" class="err"></div>
- </div>
- <div class="panel hidden" id="resultsPanel">
-  <h2 id="resultTitle">Results</h2>
-  <div class="funnel" id="funnel"></div>
-  <p class="muted" id="sdkLine"></p><p class="muted" id="emuLine"></p>
-  <div class="row">
-    <button id="exportReport">Export report</button>
-    <button id="exportJson">Export JSON</button>
-    <button id="exportPatch">Export Morphe patch</button>
-    <button id="testEmu">Test in emulator</button>
-    <label><input type="checkbox" id="showRejected"> Show rejected audit</label>
+
+  <div class="panel">
+    <div class="step-head"><div class="step-num">1</div>
+      <div><h3>Pick the app</h3><p>APK, XAPK, APKM, or a jadx export folder. Split APKs inside are scanned too.</p></div></div>
+    <div id="drop" tabindex="0" role="button" aria-label="Drop APK here or click to pick a file">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+      <div class="big">Drop APK / XAPK / APKM here</div>
+      <div>or click to pick a file</div>
+      <div id="fileName"></div>
+    </div>
+    <input type="file" id="fileInput" class="hidden" accept=".apk,.xapk,.apkm,.zip">
+    <div class="or">OR USE A PATH</div>
+    <input type="text" id="pathInput" class="mono" placeholder="C:\Users\you\Downloads\app.apk   or   C:\jadx-out">
   </div>
-  <div id="tiers"></div>
-  <button id="showMore" class="hidden">Show more</button>
-  <div id="rejectedBox" class="hidden"></div>
- </div>
+
+  <div class="panel">
+    <div class="step-head"><div class="step-num">2</div>
+      <div><h3>What are you hunting?</h3><p>Each category expands into its full keyword, SDK, sink, and known-hook profile. All editable in Settings.</p></div></div>
+    <div class="cats" id="cats"></div>
+  </div>
+
+  <div class="panel">
+    <div class="step-head"><div class="step-num">3</div>
+      <div><h3>Mode and depth</h3><p>Results only is fast. Emulator mode flip-tests candidates for you.</p></div></div>
+    <div class="mode-grid" role="radiogroup" aria-label="Mode">
+      <label class="mode-card">
+        <input type="radio" name="mode" value="results" checked>
+        <span><b>Results only</b><span>Scan, funnel, tiers, evidence, export. No device needed.</span></span>
+        <span class="tag">DEFAULT</span>
+      </label>
+      <label class="mode-card">
+        <input type="radio" name="mode" value="emulator">
+        <span><b>Results + emulator test</b><span>Flip candidates one at a time, relaunch, compare signals, drop tiers automatically.</span></span>
+      </label>
+    </div>
+    <p class="field-label">Show depth</p>
+    <div class="segmented" id="depthRow"></div>
+    <div class="scan-row">
+      <button class="primary" id="scanBtn">Scan app</button>
+      <div class="progress-wrap">
+        <div class="progress-bar" id="progressBar"><div class="progress-fill"></div></div>
+        <div id="progress"></div>
+      </div>
+    </div>
+    <div id="error" class="err"></div>
+  </div>
+
+  <div class="panel hidden" id="resultsPanel">
+    <div class="results-head">
+      <div><h3 id="resultTitle">Results</h3><p id="resultSub"></p></div>
+      <span class="pill" id="enginePill"></span>
+    </div>
+    <div class="funnel" id="funnel"></div>
+    <div class="chips" id="sdkChips"></div>
+    <p class="muted" id="emuLine"></p>
+    <div class="toolbar">
+      <button class="btn" id="exportPatch">Export Morphe patch</button>
+      <button class="btn" id="exportReport">Export report</button>
+      <button class="btn" id="exportJson">Export JSON</button>
+      <button class="btn" id="testEmu">Test in emulator</button>
+      <span class="spacer"></span>
+      <span class="muted" id="selectedCount"></span>
+      <label class="check"><input type="checkbox" id="showRejected"> Rejected audit</label>
+    </div>
+    <div id="tiers"></div>
+    <button class="btn hidden" id="showMore">Show more</button>
+    <div id="rejectedBox" class="hidden"></div>
+  </div>
 </section>
+
 <section id="viewSettings" class="hidden">
- <div class="panel"><h2>Settings</h2>
-  <div class="grid">
-   <label>Default mode<select id="setMode"><option value="results">Results only</option><option value="emulator">Results + emulator test</option></select></label>
-   <label>Default depth (1-5)<input type="text" id="setDepth"></label>
-   <label>Tier thresholds tier1,tier2,tier3,tier4<input type="text" id="setThresholds"></label>
-   <label>Weights JSON<textarea id="setWeights"></textarea></label>
-   <label>adb path (blank = auto-find)<input type="text" id="setAdb"></label>
-   <label>AVD name (blank = use connected device)<input type="text" id="setAvd"></label>
-   <label>Emulator wait seconds<input type="text" id="setWait"></label>
-   <label>Max tier to test<input type="text" id="setMaxTier"></label>
-   <label>Package override (blank = from APK)<input type="text" id="setPackage"></label>
-   <label><input type="checkbox" id="setHeadless"> Headless emulator</label>
-   <label><input type="checkbox" id="setAutoAdvance"> Auto-advance tiers</label>
-   <label><input type="checkbox" id="setScreenshots"> Screenshots</label>
+  <div class="hero"><h2>Settings</h2>
+    <p>Everything the scanner searches for and how it ranks is editable here. Changes save to this folder and re-score cached scans without rescanning.</p></div>
+
+  <div class="panel">
+    <div class="step-head"><div class="step-num">1</div>
+      <div><h3>Defaults and ranking</h3><p>Mode, depth, tier cutoffs, and scoring weights.</p></div></div>
+    <div class="grid">
+      <label>Default mode
+        <select id="setMode"><option value="results">Results only</option><option value="emulator">Results + emulator test</option></select></label>
+      <label>Default depth (1-5)<input type="text" id="setDepth"></label>
+      <label>Tier thresholds (tier1,tier2,tier3,tier4)<input type="text" id="setThresholds" class="mono"></label>
+      <label>Scoring weights JSON<textarea id="setWeights"></textarea></label>
+    </div>
   </div>
-  <p><button class="primary" id="saveSettings">Save settings</button></p>
-  <div id="settingsMsg" class="muted"></div>
- </div>
- <div class="panel"><h2>Search profiles</h2>
-  <div class="row" id="profileTabs"></div>
-  <div class="grid" style="margin-top:12px">
-   <label>Label<input type="text" id="pLabel"></label>
-   <label>Description<input type="text" id="pDesc"></label>
-   <label>Keywords (one per line)<textarea id="pKeywords"></textarea></label>
-   <label>Excludes (one per line)<textarea id="pExcludes"></textarea></label>
-   <label>SDK prefixes (Name = Lprefix/ per line)<textarea id="pSdks"></textarea></label>
-   <label>Sinks (method names, one per line)<textarea id="pSinks"></textarea></label>
-   <label>Known hooks JSON<textarea id="pHooks"></textarea></label>
-   <label>Scan locations (dex,manifest,resources,assets,native)<input type="text" id="pLocations"></label>
+
+  <div class="panel">
+    <div class="step-head"><div class="step-num">2</div>
+      <div><h3>Emulator flip-testing</h3><p>Only used when emulator mode is on. Blank adb path means auto-find.</p></div></div>
+    <div class="grid">
+      <label>adb path (blank = auto-find)<input type="text" id="setAdb" class="mono"></label>
+      <label>AVD name (blank = connected device)<input type="text" id="setAvd"></label>
+      <label>Wait seconds after launch<input type="text" id="setWait"></label>
+      <label>Max tier to test<input type="text" id="setMaxTier"></label>
+      <label>Package override (blank = from APK)<input type="text" id="setPackage" class="mono"></label>
+    </div>
+    <div class="stack" style="margin-top:14px">
+      <div class="switch-row"><div><b>Headless emulator</b><span>Run the AVD with no window. Screenshots and UI dumps still work.</span></div>
+        <label class="switch"><input type="checkbox" id="setHeadless"><i></i></label></div>
+      <div class="switch-row"><div><b>Auto-advance tiers</b><span>If a tier fails, automatically drop to the next tier.</span></div>
+        <label class="switch"><input type="checkbox" id="setAutoAdvance"><i></i></label></div>
+      <div class="switch-row"><div><b>Screenshots</b><span>Capture a screenshot for every flip test.</span></div>
+        <label class="switch"><input type="checkbox" id="setScreenshots"><i></i></label></div>
+    </div>
+    <div class="scan-row"><button class="primary" id="saveSettings">Save settings</button></div>
+    <div class="msg" id="settingsMsg"></div>
   </div>
-  <label>Raw profile JSON<textarea id="pRaw" style="min-height:160px"></textarea></label>
-  <div class="row" style="margin-top:10px">
-    <button class="primary" id="saveProfile">Save profile</button>
-    <button id="saveRaw">Save raw JSON</button>
-    <button id="resetProfile">Reset to default</button>
-    <button id="exportProfile">Export profile</button>
-    <label>Import <input type="file" id="importProfile" accept=".json"></label>
+
+  <div class="panel">
+    <div class="step-head"><div class="step-num">3</div>
+      <div><h3>Search profiles</h3><p>Keywords, excludes, SDK prefixes, sinks, and known hooks for each category.</p></div></div>
+    <div class="profile-tabs" id="profileTabs"></div>
+    <div class="grid">
+      <label>Label<input type="text" id="pLabel"></label>
+      <label>Description<input type="text" id="pDesc"></label>
+      <label>Keywords (one per line)<textarea id="pKeywords"></textarea></label>
+      <label>Excludes (one per line)<textarea id="pExcludes"></textarea></label>
+      <label>SDK prefixes (Name = Lprefix/ per line)<textarea id="pSdks"></textarea></label>
+      <label>Sink method names (one per line)<textarea id="pSinks"></textarea></label>
+      <label>Known hooks JSON<textarea id="pHooks"></textarea></label>
+      <label>Scan locations (dex,manifest,resources,assets,native)<input type="text" id="pLocations" class="mono"></label>
+    </div>
+    <details class="evidence" style="margin-left:0">
+      <summary>Raw profile JSON</summary>
+      <textarea id="pRaw" style="min-height:180px;margin-top:10px"></textarea>
+      <div class="scan-row"><button class="btn" id="saveRaw">Save raw JSON</button></div>
+    </details>
+    <div class="scan-row">
+      <button class="primary" id="saveProfile">Save profile</button>
+      <button class="btn" id="resetProfile">Reset to default</button>
+      <button class="btn" id="exportProfile">Export profile</button>
+      <label class="btn" style="cursor:pointer">Import profile
+        <input type="file" id="importProfile" accept=".json" class="hidden"></label>
+    </div>
+    <div class="msg" id="profileMsg"></div>
   </div>
-  <div id="profileMsg" class="muted"></div>
- </div>
 </section>
 </main>
+<footer>HookFinder runs only on 127.0.0.1. Tier 1 means most likely by evidence, not device-proven. Rejected candidates stay auditable because reflection, dynamic code, and server config can hide real hooks from dex scanning.</footer>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-let state=null, category="ads", depth=1, uploadId=null, result=null, shownTier=1;
-const CATS=[["ads","Remove ads"],["telemetry","Remove telemetry"],["custom","Custom search"],["update","Update check"],["signin","Sign-in census"],["all","All"]];
+let state=null, category="ads", depth=1, uploadId=null, result=null, shownTier=1, scanning=false;
+const ICONS={
+ ads:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
+ telemetry:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 19V9m6 10V5m6 14v-8m4 8H2"/></svg>',
+ custom:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+ update:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/></svg>',
+ signin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>',
+ all:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>'};
+const CATS=[
+ ["ads","Remove ads","Ad SDK init, load, and show hooks plus app wrappers that gate ads."],
+ ["telemetry","Remove telemetry","Analytics, crash reporting, attribution, and tracking SDKs."],
+ ["custom","Custom search","Your own keywords from Settings. Anything you want to hunt."],
+ ["update","Update check","Forced-update gates and version-check hooks."],
+ ["signin","Sign-in census","Find sign-in surfaces. Census only, no fake sign-in hook."],
+ ["all","All","Every profile merged into one scan."]];
+const TIER_COLORS={1:"var(--t1)",2:"var(--t2)",3:"var(--t3)",4:"var(--t4)",5:"var(--t5)"};
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function fmt(n){return Number(n||0).toLocaleString("en-US");}
 async function api(path,opts){const r=await fetch(path,opts);const t=await r.text();
   let data;try{data=JSON.parse(t);}catch(e){data={error:t};}
   if(!r.ok)throw new Error(data.error||("HTTP "+r.status));return data;}
-function renderCats(){$("cats").innerHTML=CATS.map(([id,label])=>
-  `<button class="cat ${id===category?'active':''}" data-cat="${id}">${esc(label)}</button>`).join("");
+function renderCats(){
+  $("cats").innerHTML=CATS.map(([id,label,desc])=>
+   `<button class="cat ${id===category?'active':''}" data-cat="${id}">${ICONS[id]}
+     <span class="cat-label">${esc(label)}</span><span class="cat-desc">${esc(desc)}</span></button>`).join("");
   document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{category=b.dataset.cat;renderCats();});
+  const depthLabels={1:"Most likely only",2:"Up to tier 2",3:"Up to tier 3",4:"Up to tier 4",5:"Everything"};
   $("depthRow").innerHTML=[1,2,3,4,5].map(d=>
-   `<label><input type="radio" name="depth" value="${d}" ${d===depth?'checked':''}> ${d===1?'Most likely only':d===5?'Everything':'Up to tier '+d}</label>`).join("");
-  document.querySelectorAll("[name=depth]").forEach(r=>r.onchange=()=>{depth=+r.value;shownTier=depth;renderResults();});}
+   `<label><input type="radio" name="depth" value="${d}" ${d===depth?'checked':''}><span>${depthLabels[d]}</span></label>`).join("");
+  document.querySelectorAll("[name=depth]").forEach(r=>r.onchange=()=>{
+    depth=+r.value;shownTier=Math.max(shownTier,depth);if(result)renderResults();});}
 async function loadState(){state=await api("/api/state");
   depth=state.settings.depth||1;
-  document.querySelector(`[name=mode][value="${state.settings.mode||'results'}"]`).checked=true;
+  const mode=document.querySelector(`[name=mode][value="${state.settings.mode||'results'}"]`);
+  if(mode)mode.checked=true;
   renderCats();fillSettings();renderProfileTabs();}
-$("navHome").onclick=()=>{$("viewHome").classList.remove("hidden");$("viewSettings").classList.add("hidden");};
-$("navSettings").onclick=()=>{$("viewSettings").classList.remove("hidden");$("viewHome").classList.add("hidden");};
+function showView(settings){
+  $("viewHome").classList.toggle("hidden",settings);
+  $("viewSettings").classList.toggle("hidden",!settings);
+  $("navHome").classList.toggle("active",!settings);
+  $("navSettings").classList.toggle("active",settings);
+  window.scrollTo({top:0,behavior:"smooth"});}
+$("navHome").onclick=()=>showView(false);
+$("navSettings").onclick=()=>showView(true);
 const drop=$("drop"),fileInput=$("fileInput");
 drop.onclick=()=>fileInput.click();
 drop.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();fileInput.click();}};
@@ -142,81 +435,185 @@ drop.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();fileInput
 ["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over");}));
 drop.addEventListener("drop",e=>{const f=e.dataTransfer.files[0];if(f)uploadFile(f);});
 fileInput.onchange=()=>{if(fileInput.files[0])uploadFile(fileInput.files[0]);};
-async function uploadFile(f){$("fileName").textContent="Uploading "+f.name+" ("+Math.round(f.size/1048576*10)/10+" MB)…";
+$("pathInput").addEventListener("input",()=>{
+  if($("pathInput").value.trim()){uploadId=null;drop.classList.remove("ready");$("fileName").textContent="";}});
+async function uploadFile(f){
+  drop.classList.remove("ready");
+  $("fileName").textContent="Uploading "+f.name+" ("+(Math.round(f.size/1048576*10)/10)+" MB)…";
   try{const r=await fetch("/api/upload?filename="+encodeURIComponent(f.name),{method:"POST",body:f});
     const d=await r.json();if(!r.ok)throw new Error(d.error||r.status);
-    uploadId=d.upload_id;$("pathInput").value="";$("fileName").textContent=f.name+" ready";
-  }catch(e){$("error").textContent="Upload failed: "+e.message;}}
+    uploadId=d.upload_id;$("pathInput").value="";
+    drop.classList.add("ready");$("fileName").textContent="✓ "+f.name+" ready to scan";
+  }catch(e){$("error").textContent="Upload failed: "+e.message;$("fileName").textContent="";}}
+function setScanning(on,label){
+  scanning=on;$("scanBtn").disabled=on;
+  $("scanBtn").textContent=on?"Scanning…":"Scan app";
+  $("progressBar").classList.toggle("on",on);
+  if(label!==undefined)$("progress").textContent=label;}
 $("scanBtn").onclick=async()=>{
+  if(scanning)return;
+  if(!uploadId&&!$("pathInput").value.trim()){
+    $("error").textContent="Pick an APK file first, or enter a Windows path.";
+    drop.focus();return;}
   $("error").textContent="";result=null;$("resultsPanel").classList.add("hidden");
+  setScanning(true,"Starting scan…");
   const mode=document.querySelector("[name=mode]:checked").value;
   try{const d=await api("/api/scan",{method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({category,mode,upload_id:uploadId,path:$("pathInput").value})});
     pollJob(d.job_id);
-  }catch(e){$("error").textContent=e.message;}};
-async function pollJob(id){for(;;){const j=await api("/api/job/"+id);
-  $("progress").textContent=(j.log||[]).slice(-3).join("  •  ")||j.message||"";
-  if(j.status==="done"){result=j.result;shownTier=depth;renderResults();return;}
-  if(j.status==="error"){$("error").textContent=j.error||"scan failed";return;}
+  }catch(e){setScanning(false,"");$("error").textContent=e.message;}};
+async function pollJob(id){for(;;){
+  let j;try{j=await api("/api/job/"+id);}catch(e){setScanning(false,"");$("error").textContent=e.message;return;}
+  $("progress").textContent=(j.log||[]).slice(-3).join("  •  ")||j.message||"Scanning…";
+  if(j.status==="done"){result=j.result;shownTier=depth;setScanning(false,"Scan complete.");
+    renderResults();
+    $("resultsPanel").scrollIntoView({behavior:"smooth",block:"start"});return;}
+  if(j.status==="error"){setScanning(false,"");$("error").textContent=j.error||"Scan failed.";return;}
   await new Promise(r=>setTimeout(r,600));}}
+function splitId(c){
+  const cls=(c.class||"").replace(/^L/,"").replace(/;$/,"").replace(/\//g,".");
+  const params=(c.params||[]).map(p=>p.replace(/^L/,"").replace(/;$/,"").split("/").pop()).join(", ");
+  const ret=(c.return||"").replace(/^L/,"").replace(/;$/,"").split("/").pop();
+  return {cls,sig:"("+params+") → "+ret};}
+function listBox(title,items,mono){
+  if(!items||!items.length)return "";
+  return `<div class="ev-box"><h5>${esc(title)}</h5><ul>`+
+    items.slice(0,14).map(x=>`<li class="${mono?'mono':''}">${esc(x)}</li>`).join("")+
+    (items.length>14?`<li>…and ${items.length-14} more</li>`:"")+"</ul></div>";}
 function candRow(c,extra=""){
-  const anchors=(c.strings||[]).map(s=>esc(s.value)).join(", ");
+  const {cls,sig}=splitId(c);
   const emu=(result.emulator?.results||[]).find(r=>r.id===c.id);
-  return `<div class="cand"><label><input type="checkbox" class="sel" value="${esc(c.id)}" checked>
-   <code>${esc(c.id)}</code></label>
-   <div><span class="badge">score ${esc(c.score)}</span><span class="badge">${esc(c.action)}</span>
-   <span class="badge">${esc(c.proof)}</span>${c.known_hook?`<span class="badge good">${esc(c.known_hook)}</span>`:""}
-   ${c.callback_param?'<span class="badge warn">callback param</span>':""}
-   ${emu?`<span class="badge ${emu.verdict==='worked'?'good':emu.verdict==='failed'?'bad':'warn'}">emulator: ${esc(emu.verdict)}</span>`:""}${extra}</div>
-   <div class="muted">${esc(c.action_note||"")}${anchors?" • anchors: "+anchors:""}</div>
-   <details><summary>Evidence</summary><pre>${esc(JSON.stringify({evidence:c.evidence,score_reasons:c.score_reasons,callers:c.callers,chain_entry:c.chain_entry,chain_sink:c.chain_sink,keyword_strings:c.keyword_strings,fingerprint_matches:c.fingerprint_matches,merged_hits:c.merged_hits,reject_reasons:c.reject_reasons},null,2))}</pre></details></div>`;}
+  const anchors=(c.strings||[]).slice(0,6).map(s=>
+    `<span class="anchor" title="anchor string, ${esc(s.count)} match(es)">${esc(s.value)}</span>`).join("");
+  const evBoxes=[
+    listBox("Why this score",c.score_reasons),
+    listBox("Evidence codes",c.evidence,true),
+    listBox("Callers",c.callers,true),
+    listBox("Entry chain",c.chain_entry,true),
+    listBox("Sink chain",c.chain_sink,true),
+    listBox("Reject reasons",c.reject_reasons),
+    listBox("Fingerprint",[
+      "matches: "+(c.fingerprint_matches??1),
+      "merged hits: "+(c.merged_hits??1),
+      "reachable: "+!!c.reachable+"  •  sink path: "+!!c.sink_reachable],true)
+  ].join("");
+  return `<div class="cand t${c.tier||5}">
+   <div class="cand-top">
+    <input type="checkbox" class="sel" value="${esc(c.id)}" checked aria-label="Select candidate">
+    <div class="cand-main">
+      <div class="cand-class mono">${esc(cls)}</div>
+      <div class="cand-method">${esc(c.name||"")}<span class="cand-sig mono"> ${esc(sig)}</span></div>
+    </div>
+    <div class="score"><b>${esc(c.score??0)}</b><span>score</span></div>
+   </div>
+   <div class="badges">
+     <span class="badge action">${esc(c.action||"unknown")}</span>
+     <span class="badge">${esc(c.proof||"")}</span>
+     ${c.known_hook?`<span class="badge good">known hook: ${esc(c.known_hook)}</span>`:""}
+     ${c.sdk?`<span class="badge">${esc(c.sdk)}</span>`:""}
+     ${c.callback_param?'<span class="badge warn">callback param: may hang caller</span>':""}
+     ${emu?`<span class="badge ${emu.verdict==='worked'?'good':emu.verdict==='failed'||emu.verdict==='crashed'?'bad':'warn'}">emulator: ${esc(emu.verdict)}</span>`:""}
+     ${extra}
+   </div>
+   ${c.action_note?`<p class="cand-note">${esc(c.action_note)}</p>`:""}
+   ${anchors?`<div class="anchors">${anchors}</div>`:""}
+   <details class="evidence"><summary>Evidence</summary><div class="ev-grid">${evBoxes}</div></details>
+  </div>`;}
+function updateSelected(){
+  const n=document.querySelectorAll(".sel:checked").length;
+  const total=document.querySelectorAll(".sel").length;
+  $("selectedCount").textContent=total?n+" of "+total+" shown selected":"";}
 function renderResults(){if(!result)return;
   $("resultsPanel").classList.remove("hidden");
-  $("resultTitle").textContent="Results: "+(result.profile_label||"")+" — "+(result.app?.package||"unknown package")+" "+(result.app?.version||"");
+  $("resultTitle").textContent=(result.profile_label||"Results")+" — "+(result.app?.package||"unknown package");
+  $("resultSub").textContent="Version "+(result.app?.version||"unknown")+"  •  "+
+    fmt(result.app?.class_count)+" classes  •  "+fmt(result.app?.method_count)+" methods  •  "+
+    fmt(result.app?.dex_count)+" dex";
+  $("enginePill").innerHTML="Engine: <b>"+esc(result.engine||"")+"</b>";
   const f=result.funnel||{};
-  $("funnel").innerHTML=[["Raw hits",f.raw_hits],["Unique methods",f.unique_methods],["Reachable",f.reachable],
-    ["Sink path",f.sink_path],["Candidates",f.candidates],["Rejected",f.rejected]]
-    .map(([k,v])=>`<div class="stat"><b>${esc(v??0)}</b><span>${esc(k)}</span></div>`).join("");
-  $("sdkLine").textContent="Engine: "+(result.engine||"")+" • SDKs found: "+((result.sdks_found||[]).join(", ")||"none")
-    +((result.warnings||[]).length?" • Warnings: "+result.warnings.join("; "):"");
+  const raw=Math.max(1,f.raw_hits||0);
+  $("funnel").innerHTML=[["Raw hits",f.raw_hits],["Unique methods",f.unique_methods],
+    ["Reachable",f.reachable],["Sink path",f.sink_path],["Candidates",f.candidates],["Rejected",f.rejected]]
+    .map(([k,v])=>`<div class="stat"><b>${fmt(v)}</b><span>${esc(k)}</span>
+      <div class="bar"><i style="width:${Math.max(2,Math.min(100,(v||0)/raw*100))}%"></i></div></div>`).join("");
+  const sdks=result.sdks_found||[];
+  $("sdkChips").innerHTML=(sdks.length?sdks.map(s=>`<span class="chip">${esc(s)}</span>`).join("")
+    :'<span class="chip">No known SDKs found</span>')
+    +((result.warnings||[]).map(w=>`<span class="chip" style="color:var(--warn)">${esc(w)}</span>`).join(""));
   const emu=result.emulator||{};
   $("emuLine").textContent="Emulator: "+(emu.status||"not-run")+(emu.reason?" — "+emu.reason:"")
-    +(emu.winner?" • Winner: "+emu.winner.id:"");
+    +(emu.winner?"  •  Winner: "+emu.winner.id:"");
   let html="";
   for(let t=1;t<=shownTier;t++){
     const cands=(result.candidates||[]).filter(c=>c.tier===t);
-    html+=`<div class="tier"><h2>Tier ${t}: ${esc(result.tier_labels?.[t]||"")} (${cands.length})</h2>`
-      +(cands.length?cands.map(c=>candRow(c)).join(""):'<p class="muted">None in this tier.</p>')+"</div>";
+    html+=`<div class="tier">
+      <div class="tier-head"><span class="tier-dot" style="background:${TIER_COLORS[t]}"></span>
+      <h4>Tier ${t}: ${esc(result.tier_labels?.[t]||"")}</h4>
+      <span class="tier-count">${cands.length} candidate${cands.length===1?"":"s"}</span>
+      <span class="spacer"></span>
+      ${cands.length?`<button class="link-btn" data-sel-tier="${t}" data-on="1">Select all</button>
+      <button class="link-btn" data-sel-tier="${t}" data-on="0">Select none</button>`:""}
+      </div>`
+      +(cands.length?cands.map(c=>candRow(c)).join("")
+        :'<div class="empty">Nothing in this tier.</div>')+"</div>";
   }
   $("tiers").innerHTML=html;
-  $("showMore").classList.toggle("hidden",shownTier>=5);
-  renderRejected();}
+  document.querySelectorAll("[data-sel-tier]").forEach(b=>b.onclick=()=>{
+    const t=+b.dataset.selTier,on=b.dataset.on==="1";
+    const ids=new Set((result.candidates||[]).filter(c=>c.tier===t).map(c=>c.id));
+    document.querySelectorAll(".sel").forEach(x=>{if(ids.has(x.value))x.checked=on;});
+    updateSelected();});
+  document.querySelectorAll(".sel").forEach(x=>x.onchange=updateSelected);
+  const more=$("showMore");
+  if(shownTier<5){
+    const next=(result.candidates||[]).filter(c=>c.tier===shownTier+1).length;
+    more.textContent="Show more — Tier "+(shownTier+1)+": "+
+      (result.tier_labels?.[shownTier+1]||"")+" ("+next+")";
+    more.classList.remove("hidden");
+  }else more.classList.add("hidden");
+  renderRejected();updateSelected();}
 $("showMore").onclick=()=>{shownTier=Math.min(5,shownTier+1);renderResults();};
 $("showRejected").onchange=renderRejected;
 function renderRejected(){const box=$("rejectedBox");
-  if(!$("showRejected").checked||!result){box.classList.add("hidden");return;}
+  if(!$("showRejected").checked||!result){box.classList.add("hidden");box.innerHTML="";return;}
   box.classList.remove("hidden");
-  const byReason=Object.entries(result.rejected_by_reason||{}).map(([k,v])=>esc(k)+": "+v).join(" • ");
-  box.innerHTML="<h2>Rejected audit</h2><p class='muted'>"+byReason+"</p>"
-    +(result.rejected||[]).map(c=>candRow(c,` <button data-resurrect="${esc(c.id)}">Resurrect to Maybe</button>`)).join("");
+  const byReason=Object.entries(result.rejected_by_reason||{})
+    .map(([k,v])=>`<span class="chip">${esc(k)}: ${fmt(v)}</span>`).join("");
+  box.innerHTML='<div class="tier"><div class="tier-head"><h4>Rejected audit</h4>'+
+    '<span class="tier-count">'+fmt(result.funnel?.rejected)+' rejected, showing '+
+    (result.rejected||[]).length+'</span></div><div class="chips">'+byReason+"</div>"
+    +((result.rejected||[]).length
+      ?(result.rejected||[]).map(c=>candRow(c,
+        ` <button class="link-btn" data-resurrect="${esc(c.id)}">Resurrect to Maybe</button>`)).join("")
+      :'<div class="empty">No rejected rows stored.</div>')+"</div>";
   box.querySelectorAll("[data-resurrect]").forEach(b=>b.onclick=()=>{
     const c=result.rejected.find(x=>x.id===b.dataset.resurrect);if(!c)return;
     result.rejected=result.rejected.filter(x=>x.id!==c.id);
     c.tier=3;c.reject_reasons=[];c.proof="maybe";result.candidates.push(c);
-    if(shownTier<3)shownTier=3;renderResults();});}
+    result.candidates.sort((a,b)=>(b.score||0)-(a.score||0));
+    if(shownTier<3)shownTier=3;renderResults();});
+  box.querySelectorAll(".sel").forEach(x=>x.onchange=updateSelected);
+  updateSelected();}
 function selectedIds(){return [...document.querySelectorAll(".sel:checked")].map(x=>x.value);}
-async function download(path,filename){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},
-  body:JSON.stringify({result,selected:selectedIds()})});
-  if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error||r.status);}
-  const blob=await r.blob();const a=document.createElement("a");
-  a.href=URL.createObjectURL(blob);a.download=filename;a.click();URL.revokeObjectURL(a.href);}
-$("exportReport").onclick=()=>download("/api/export/report","hookfinder-report.html").catch(e=>$("error").textContent=e.message);
-$("exportJson").onclick=()=>download("/api/export/json","hookfinder-result.json").catch(e=>$("error").textContent=e.message);
-$("exportPatch").onclick=()=>download("/api/export/patch","hookfinder-patch.zip").catch(e=>$("error").textContent=e.message);
-$("testEmu").onclick=async()=>{$("emuLine").textContent="Emulator: running…";
+async function download(path,filename,btn){
+  if(btn)btn.disabled=true;
+  try{
+    const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({result,selected:selectedIds()})});
+    if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error||r.status);}
+    const blob=await r.blob();const a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);a.download=filename;a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  }finally{if(btn)btn.disabled=false;}}
+$("exportReport").onclick=e=>download("/api/export/report","hookfinder-report.html",e.currentTarget).catch(err=>$("error").textContent=err.message);
+$("exportJson").onclick=e=>download("/api/export/json","hookfinder-result.json",e.currentTarget).catch(err=>$("error").textContent=err.message);
+$("exportPatch").onclick=e=>download("/api/export/patch","hookfinder-patch.zip",e.currentTarget).catch(err=>$("error").textContent=err.message);
+$("testEmu").onclick=async e=>{const btn=e.currentTarget;btn.disabled=true;
+  $("emuLine").textContent="Emulator: running flip tests…";
   try{const d=await api("/api/emulator/test",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({result})});
     result.emulator=d.emulator;renderResults();
-  }catch(e){$("error").textContent=e.message;}};
+  }catch(err){$("error").textContent=err.message;}
+  finally{btn.disabled=false;}};
 // Settings
 function fillSettings(){const s=state.settings;
   $("setMode").value=s.mode;$("setDepth").value=s.depth;
@@ -229,6 +626,7 @@ function fillSettings(){const s=state.settings;
   $("setScreenshots").checked=!!s.emulator.screenshots;}
 $("saveSettings").onclick=async()=>{try{
   const th=$("setThresholds").value.split(",").map(x=>+x.trim());
+  if(th.length!==4||th.some(isNaN))throw new Error("Thresholds need 4 numbers, e.g. 80,60,40,20");
   const s=JSON.parse(JSON.stringify(state.settings));
   s.mode=$("setMode").value;s.depth=+$("setDepth").value;
   s.thresholds={tier1:th[0],tier2:th[1],tier3:th[2],tier4:th[3]};
@@ -237,11 +635,12 @@ $("saveSettings").onclick=async()=>{try{
     wait_seconds:+$("setWait").value,max_tier:+$("setMaxTier").value,package:$("setPackage").value,
     headless:$("setHeadless").checked,auto_advance:$("setAutoAdvance").checked,screenshots:$("setScreenshots").checked});
   const d=await api("/api/settings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({settings:s})});
-  state.settings=d.settings;$("settingsMsg").textContent="Saved.";
-}catch(e){$("settingsMsg").textContent="Error: "+e.message;}};
+  state.settings=d.settings;depth=d.settings.depth||depth;renderCats();
+  $("settingsMsg").style.color="var(--good)";$("settingsMsg").textContent="✓ Settings saved.";
+}catch(e){$("settingsMsg").style.color="var(--bad)";$("settingsMsg").textContent="Error: "+e.message;}};
 let profileId="ads";
 function renderProfileTabs(){$("profileTabs").innerHTML=state.profile_ids.map(id=>
-  `<button class="cat ${id===profileId?'active':''}" data-prof="${id}">${esc(state.profiles[id].label)}</button>`).join("");
+  `<button class="${id===profileId?'active':''}" data-prof="${id}">${esc(state.profiles[id].label)}</button>`).join("");
   document.querySelectorAll("[data-prof]").forEach(b=>b.onclick=()=>{profileId=b.dataset.prof;renderProfileTabs();});
   fillProfile();}
 function lines(id){return $(id).value.split("\n").map(x=>x.trim()).filter(Boolean);}
@@ -264,19 +663,23 @@ function collectProfile(){const p=JSON.parse(JSON.stringify(state.profiles[profi
   return p;}
 async function saveProfile(p){const d=await api("/api/profile/"+profileId,{method:"POST",
   headers:{"Content-Type":"application/json"},body:JSON.stringify({profile:p})});
-  state.profiles[profileId]=d.profile;renderProfileTabs();$("profileMsg").textContent="Saved "+profileId+".";}
-$("saveProfile").onclick=()=>saveProfile(collectProfile()).catch(e=>$("profileMsg").textContent="Error: "+e.message);
-$("saveRaw").onclick=()=>{try{saveProfile(JSON.parse($("pRaw").value));}catch(e){$("profileMsg").textContent="Error: "+e.message;}};
+  state.profiles[profileId]=d.profile;renderProfileTabs();renderCats();
+  $("profileMsg").style.color="var(--good)";$("profileMsg").textContent="✓ Saved "+profileId+" profile.";}
+$("saveProfile").onclick=()=>{try{saveProfile(collectProfile());}
+  catch(e){$("profileMsg").style.color="var(--bad)";$("profileMsg").textContent="Error: "+e.message;}};
+$("saveRaw").onclick=()=>{try{saveProfile(JSON.parse($("pRaw").value));}
+  catch(e){$("profileMsg").style.color="var(--bad)";$("profileMsg").textContent="Error: "+e.message;}};
 $("resetProfile").onclick=async()=>{try{const d=await api("/api/profile/"+profileId+"/reset",{method:"POST",
   headers:{"Content-Type":"application/json"},body:"{}"});
-  state.profiles[profileId]=d.profile;renderProfileTabs();$("profileMsg").textContent="Reset "+profileId+".";
-}catch(e){$("profileMsg").textContent="Error: "+e.message;}};
+  state.profiles[profileId]=d.profile;renderProfileTabs();
+  $("profileMsg").style.color="var(--good)";$("profileMsg").textContent="✓ Reset "+profileId+" to default.";
+}catch(e){$("profileMsg").style.color="var(--bad)";$("profileMsg").textContent="Error: "+e.message;}};
 $("exportProfile").onclick=()=>{window.location="/api/profile/"+profileId+"/export";};
 $("importProfile").onchange=async()=>{const f=$("importProfile").files[0];if(!f)return;
   try{const p=JSON.parse(await f.text());
     const d=await api("/api/profile/import",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({profile:p})});
     state.profiles[d.profile.id]=d.profile;profileId=d.profile.id;renderProfileTabs();
-    $("profileMsg").textContent="Imported "+profileId+".";
-  }catch(e){$("profileMsg").textContent="Error: "+e.message;}};
+    $("profileMsg").style.color="var(--good)";$("profileMsg").textContent="✓ Imported "+profileId+".";
+  }catch(e){$("profileMsg").style.color="var(--bad)";$("profileMsg").textContent="Error: "+e.message;}};
 loadState().catch(e=>{$("error").textContent=e.message;});
 </script></body></html>
